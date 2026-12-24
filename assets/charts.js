@@ -23,6 +23,7 @@ export function seriesColor(item) {
   const rt = (item.runtime || "").toLowerCase();
   const fam = (item.family || "").toLowerCase();
   if (rt.includes("glimmer-turbo")) return COLORS.turbo;
+  if (rt.includes("glimmer-forge")) return "#f472b6";
   if (item.hw === "RTX 3090" && (rt.includes("strata") || fam === "qwen4")) return COLORS.strata;
   if (fam === "muse" || (item.model || "").toLowerCase().includes("muse")) return COLORS.muse;
   return COLORS.rtx5090;
@@ -67,13 +68,15 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     "RTX 5090 · Qwen4 / Qwen3.8": { color: COLORS.rtx5090, data: [] },
     "RTX 3090 · Qwen4 Strata": { color: COLORS.strata, data: [] },
     "RTX 3090 · Muse (llama-server)": { color: COLORS.muse, data: [] },
-    "RTX 3090 · Muse (glimmer-turbo)": { color: COLORS.turbo, data: [] }
+    "RTX 3090 · Muse (glimmer-turbo)": { color: COLORS.turbo, data: [] },
+    "RTX 3090 · Muse (glimmer-forge)": { color: "#f472b6", data: [] }
   };
 
   for (const c of champions) {
     const rt = (c.runtime || "").toLowerCase();
     let bucket = "RTX 5090 · Qwen4 / Qwen3.8";
     if (rt.includes("glimmer-turbo")) bucket = "RTX 3090 · Muse (glimmer-turbo)";
+    else if (rt.includes("glimmer-forge")) bucket = "RTX 3090 · Muse (glimmer-forge)";
     else if (c.hw === "RTX 3090" && rt.includes("strata")) bucket = "RTX 3090 · Qwen4 Strata";
     else if (c.hw === "RTX 3090") bucket = "RTX 3090 · Muse (llama-server)";
 
@@ -606,6 +609,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
   const models = [...new Set(validItems.map(i => i.model))].filter(m => !m.includes("Qwen3.8") && !m.includes("Q6_K_XL"));
   const palette = {
     "Muse-Glimmer-1.5-30B (glimmer-turbo)": COLORS.turbo,
+    "Muse-Glimmer-1.5-30B (glimmer-forge)": "#f472b6",
     "Muse-Glimmer-1.5-30B": COLORS.muse,
     "Qwen4 Strata IQ3_S": COLORS.strata,
     "Qwen4 Q4_K_S": COLORS.rtx5090,

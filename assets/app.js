@@ -33,6 +33,7 @@ const state = {
 // Curated champion configurations (1 clean representative per hardware/runtime/model family, reasoning=low, ANT/GOOGL/NVDA)
 const CHAMPION_KEYS = [
   { batch: "X", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo (X)", note: "Fastest overall (1M ctx, 0 retries)" },
+  { batch: "Y", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-forge (Y)", note: "glimmer-forge v0.1.1 (1M ctx, 75.4 t/s avg decode)" },
   { batch: "W", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · llama-server b13548 (W)", note: "Zero-defect champion (0 retries, 0 claims)" },
   { batch: "T", model: "Qwen4 Strata Q4_K_S", shortLabel: "[3090] Qwen4 Strata Q4_K_S (T)", note: "Fastest 24GB MoE (Opt A 417c)" },
   { batch: "L", model: "Qwen4 Strata IQ3_S", shortLabel: "[3090] Qwen4 Strata IQ3_S (L)", note: "Peak 249.6 t/s sustained decode" },
@@ -55,6 +56,7 @@ function hwPill(hw) {
 function runtimePill(rt) {
   const low = (rt || "").toLowerCase();
   if (low.includes("glimmer-turbo")) return `<span class="pill pill-turbo">${esc(rt)}</span>`;
+  if (low.includes("glimmer-forge")) return `<span class="pill" style="background:rgba(244,114,182,0.18);border:1px solid #f472b6;color:#fbcfe8">${esc(rt)}</span>`;
   if (low.includes("strata")) return `<span class="pill pill-3090">${esc(rt)}</span>`;
   if (low.includes("hermes") || low.includes("b13548") || low.includes("b13494")) return `<span class="pill pill-muse">${esc(rt)}</span>`;
   return `<span class="pill pill-muted">${esc(rt)}</span>`;
@@ -100,7 +102,7 @@ function getChampionGroups() {
 
 function getCleanLowGroups() {
   // All clean reasoning=low groups on ANT/GOOGL/NVDA
-  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X"]);
+  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y"]);
   const map = new Map();
   for (const r of DATA.runs) {
     if (!cleanBatches.has(r.batch) || r.reasoning !== "low") continue;
