@@ -37,6 +37,7 @@ const CHAMPION_KEYS = [
   { batch: "Z", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo Unsloth (Z)", note: "glimmer-turbo-win (2026-12-25) + Unsloth UD-Q4_K_XL (1M ctx)" },
   { batch: "AA", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo INT4 12-25 (AA)", note: "New fastest overall: 3.84m avg (2026-12-25 INT4-Q4_K, 1M ctx)" },
   { batch: "AB", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo INT4 12-25 r2 (AB)", note: "4.08m avg · 4,070 t/s prefill (2026-12-25 r2 INT4-Q4_K)" },
+  { batch: "AC", model: "NemoChonk-Nano-95B-A7B Compact", shortLabel: "[3090] NemoChonk-95B · Strata Compact (AC)", note: "95B MoE (6.7B active) on 24GB 3090 + DDR4 (256K ctx, DMTP5)" },
   { batch: "W", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · llama-server b13548 (W)", note: "Zero-defect champion (0 retries, 0 claims)" },
   { batch: "T", model: "Qwen4 Strata Q4_K_S", shortLabel: "[3090] Qwen4 Strata Q4_K_S (T)", note: "Fastest 24GB MoE (Opt A 417c)" },
   { batch: "L", model: "Qwen4 Strata IQ3_S", shortLabel: "[3090] Qwen4 Strata IQ3_S (L)", note: "Peak 249.6 t/s sustained decode" },
@@ -61,6 +62,7 @@ function runtimePill(rt) {
   if (low.includes("unsloth")) return `<span class="pill" style="background:rgba(250,204,21,0.18);border:1px solid #facc15;color:#fef08a">${esc(rt)}</span>`;
   if (low.includes("glimmer-turbo")) return `<span class="pill pill-turbo">${esc(rt)}</span>`;
   if (low.includes("glimmer-forge")) return `<span class="pill" style="background:rgba(244,114,182,0.18);border:1px solid #f472b6;color:#fbcfe8">${esc(rt)}</span>`;
+  if (low.includes("nemochonk")) return `<span class="pill" style="background:rgba(251,146,60,0.18);border:1px solid #fb923c;color:#fed7aa">${esc(rt)}</span>`;
   if (low.includes("strata")) return `<span class="pill pill-3090">${esc(rt)}</span>`;
   if (low.includes("hermes") || low.includes("b13548") || low.includes("b13494")) return `<span class="pill pill-muse">${esc(rt)}</span>`;
   return `<span class="pill pill-muted">${esc(rt)}</span>`;
@@ -106,7 +108,7 @@ function getChampionGroups() {
 
 function getCleanLowGroups() {
   // All clean reasoning=low groups on ANT/GOOGL/NVDA
-  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB"]);
+  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC"]);
   const map = new Map();
   for (const r of DATA.runs) {
     if (!cleanBatches.has(r.batch) || r.reasoning !== "low") continue;
@@ -527,10 +529,11 @@ function renderArena3D() {
     return true;
   });
 
+  const total3d = DATA.horse.length + DATA.thoroughbench_horse.length + DATA.voxel_castle.length;
   const suiteTitle = {
-    horse: "Horse Frontier 3D (31 Runs · 8 Models × Effort Levels)",
-    thoroughbench: "ThoroughBench Realistic Horse (8 Runs · glimmer-turbo v0.6.0 vs Hermes)",
-    voxel: "Voxel Fantasy Castle 3D (8 Runs · 64K max_tokens · glimmer-turbo vs llama-server)"
+    horse: `Horse Frontier 3D (${DATA.horse.length} Runs · Models × Effort Levels)`,
+    thoroughbench: `ThoroughBench Realistic Horse (${DATA.thoroughbench_horse.length} Runs · Multi-Engine Comparison)`,
+    voxel: `Voxel Fantasy Castle 3D (${DATA.voxel_castle.length} Runs · 64K max_tokens · Multi-Engine Comparison)`
   }[state.arenaSuite];
 
   const app = document.getElementById("app");
@@ -538,16 +541,16 @@ function renderArena3D() {
     <section class="page-hero">
       <h1>3D WebGL Code-Gen Arena</h1>
       <p>
-        Unified showcase for all <strong>47 single-shot 3D Three.js/HTML generation runs</strong>. Cards load zero WebGL contexts upfront for instant performance — click any card to launch its live interactive 3D render, or select any 2 cards to compare side-by-side.
+        Unified showcase for all <strong>${total3d} single-shot 3D Three.js/HTML generation runs</strong>. Cards load zero WebGL contexts upfront for instant performance — click any card to launch its live interactive 3D render, or select any 2 cards to compare side-by-side.
       </p>
     </section>
 
     <div class="toolbar">
       <div class="filter-group">
         <span class="filter-label">Suite</span>
-        <button class="seg-btn ${state.arenaSuite === "horse" ? "active" : ""}" data-suite="horse">Horse Frontier (31)</button>
-        <button class="seg-btn ${state.arenaSuite === "thoroughbench" ? "active" : ""}" data-suite="thoroughbench">ThoroughBench Horse (8)</button>
-        <button class="seg-btn ${state.arenaSuite === "voxel" ? "active" : ""}" data-suite="voxel">Voxel Castle (8)</button>
+        <button class="seg-btn ${state.arenaSuite === "horse" ? "active" : ""}" data-suite="horse">Horse Frontier (${DATA.horse.length})</button>
+        <button class="seg-btn ${state.arenaSuite === "thoroughbench" ? "active" : ""}" data-suite="thoroughbench">ThoroughBench Horse (${DATA.thoroughbench_horse.length})</button>
+        <button class="seg-btn ${state.arenaSuite === "voxel" ? "active" : ""}" data-suite="voxel">Voxel Castle (${DATA.voxel_castle.length})</button>
       </div>
 
       <div class="filter-group">

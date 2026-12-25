@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxel Fantasy Castle</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0e1a; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; left: 12px; bottom: 12px;
+    color: #cfe3ff; font: 12px/1.4 system-ui, sans-serif;
+    opacity: 0.7; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="hud">Voxel Fantasy Castle — drag to orbit · scroll to zoom</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   PRNG + VALUE NOISE
+   ============================================================ */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rng = mulberry32(20240517);
+
+function hash2(x, y) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z);
+  const xf = x - xi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = zf * zf * (3 - 2 * zf);
+  const a = hash2(xi, zi), b = hash2(xi + 1, zi);
+  const c = hash2(xi, zi + 1), d = hash2(xi + 1, zi + 1);
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+function fbm(x, z) {
+  return vnoise(x, z) * 0.5
+       + vnoise(x * 2.1 + 5.3, z * 2.1 + 1.7) * 0.3
+       + vnoise(x * 4.3 + 11.1, z * 4.3 + 7.9) * 0.2;
+}
+
+/* ============================================================
+   PALETTE
+   ============================================================ */
+const PAL = {
+  grass: [0x6fae4a, 0x7bbd57, 0x639c42, 0x86c45f],
+  dirt:  [0x7a5c3a, 0x6b4f32, 0x87674a],
+  riverbed: [0x46586a, 0x3a4a5a, 0x52647a],
+  path: 0xc2a878,
+  stone: 0x9aa0a8,
+  stoneDark: 0x7d848c,
+  stoneLight: 0xb2b8c0,
+  roofRed: 0x9e3b3b,
+  roofBlue: 0x3a5a9e,
+  roofGreen: 0x3d6b45,
+  wood: 0x6b4a2f,
+  woodDark: 0x4a3220,
+  trunk: 0x5a4028,
+  leaf: [0x3f7a33, 0x4d8f3d, 0x356b2b, 0x5aa04a, 0x2f5f26],
+  gold: 0xd4af37,
+  banner: 0x8b2a2a,
+  bannerBlue: 0x2a4a8b,
+  window: 0xf5e6a8,
+  rock: 0x8a8f96,
+  rockDark: 0x6e757e,
+  flower: [0xe05a5a, 0xf0d060, 0xd060e0, 0xffffff, 0xff8c42],
+  plaster: [0xe0d2b4, 0xd6c6a6, 0xe8dcc2]
+};
+
+/* ============================================================
+   VOXEL STORE
+   ============================================================ */
+const voxelMap = new Map();
+function vkey(x, y, z) { return x + ',' + y + ',' + z; }
+function put(x, y, z, color) { voxelMap.set(vkey(x, y, z), { x, y, z, c: color }); }
+
+function stoneAt(x, y, z) {
+  const r = hash2(x * 31 + y * 17, z * 41 + y * 7);
+  return r > 0.84 ? PAL.stoneDark : (r > 0.62 ? PAL.stoneLight : PAL.stone);
+}
+
+/* ============================================================
+   WORLD CONSTANTS
+   ============================================================ */
+const HALF = 40;
+const SIZE = HALF * 2;
+const CX = -24, CZ = -12;       // castle centre
+const RIVER_HALF = 4;
+const BASE = 7;                 // castle base height
+
+function riverCenter(z) { return 6 + 7 * Math.sin(z * 0.07); }
+
+function heightAt(x, z) {
+  let h = 1 + Math.floor(fbm(x * 0.055 + 13.7, z * 0.055 + 4.2) * 4);
+
+  const dc = Math.hypot(x - CX, z - CZ);
+  if (dc < 13) h = Math.max(h, BASE);
+  else if (dc < 20) h = Math.max(h, Math.round(BASE - (dc - 13) * 0.55));
+
+  const dd = Math.abs(x - riverCenter(z));
+  if (dd < RIVER_HALF) h = 1;
+  else if (dd < RIVER_HALF + 3) h = Math.max(h, 2);
+
+  return h;
+}
+
+/* ============================================================
+   PATHS
+   ============================================================ */
+function distToSeg(px, pz, x1, z1, x2, z2) {
+  const dx = x2 - x1, dz = z2 - z1;
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / (dx * dx + dz * dz || 1)));
+  const cx = x1 + t * dx, cz = z1 + t * dz;
+  return Math.hypot(px - cx, pz - cz);
+}
+const pathSegs = [
+  [0, 0, -24, -3],
+  [12, 0, 24, 10],
+  [24, 10, 32, 18],
+  [-24, -3, -30, 6]
+];
+function isPath(x, z) {
+  for (const s of pathSegs) if (distToSeg(x, z, s[0], s[1], s[2], s[3]) < 1.7) return true;
+  return false;
+}
+
+/* ============================================================
+   HEIGHTMAP / RIVERMAP
+   ============================================================ */
+const hMap = new Int8Array(SIZE * SIZE);
+const riverMap = new Uint8Array(SIZE * SIZE);
+function idxOf(x, z) { return (x + HALF) + (z + HALF) * SIZE; }
+
+for (let x = -HALF; x < HALF; x++) {
+  for (let z = -HALF; z < HALF; z++) {
+    const i = idxOf(x, z);
+    hMap[i] = heightAt(x, z);
+    riverMap[i] = Math.abs(x - riverCenter(z)) < RIVER_HALF ? 1 : 0;
+  }
+}
+
+/* ============================================================
+   TERRAIN
+   ============================================================ */
+for (let x = -HALF; x < HALF; x++) {
+  for (let z = -HALF; z < HALF; z++) {
+    const i = idxOf(x, z);
+    const h = hMap[i];
+    if (riverMap[i]) {
+      put(x, 0, z, PAL.riverbed[Math.floor(rng() * PAL.riverbed.length)]);
+      continue;
+    }
+    for (let y = 0; y < h; y++) {
+      const top = (y === h - 1);
+      let c;
+      if (top) {
+        c = isPath(x, z) ? PAL.path : PAL.grass[Math.floor(rng() * PAL.grass.length)];
+      } else {
+        c = PAL.dirt[Math.floor(rng() * PAL.dirt.length)];
+      }
+      put(x, y, z, c);
+    }
+  }
+}
+
+/* ============================================================
+   CASTLE BUILDERS
+   ============================================================ */
+function cylinder(cx, cz, r, y0, y1, color) {
+  const rr = Math.ceil(r);
+  for (let y = y0; y <= y1; y++) {
+    for (let x = cx - rr; x <= cx + rr; x++) {
+      for (let z = cz - rr; z <= cz + rr; z++) {
+        const dx = x - cx, dz = z - cz;
+        if (dx * dx + dz * dz <= r * r + 0.35) {
+          put(x, y, z, typeof color === 'function' ? color(x, y, z) : color);
+        }
+      }
+    }
+  }
+}
+
+function cone(cx, cz, r, y0, h, color) {
+  for (let i = 0; i < h; i++) {
+    const rr = r * (1 - i / h);
+    if (rr < 0.55) continue;
+    cylinder(cx, cz, rr, y0 + i, y0 + i, color);
+  }
+}
+
+function buildCastle() {
+  const W = { x0: -32, x1: -16, z0: -21, z1: -3 };
+  const T = 2;
+  const wallTop = BASE + 3;
+  const parapetY = BASE + 4;
+  const crenY = BASE + 5;
+
+  // ---- Curtain walls ----
+  for (let x = W.x0; x <= W.x1; x++) {
+    for (let z = W.z0; z <= W.z1; z++) {
+      const onX = ((x >= W.x0 && x < W.x0 + T) || (x > W.x1 - T && x <= W.x1)) && (z >= W.z0 && z <= W.z1);
+      const onZ = ((z >= W.z0 && z < W.z0 + T) || (z > W.z1 - T && z <= W.z1)) && (x >= W.x0 && x <= W.x1);
+      if (!onX && !onZ) continue;
+
+      const inGate = (z >= W.z1 - T + 1 && x >= -26 && x <= -22);
+
+      for (let y = BASE; y <= wallTop; y++) {
+        if (inGate && y <= BASE + 2) {
+          put(x, y, z, PAL.woodDark);
+        } else {
+          put(x, y, z, stoneAt(x, y, z));
+        }
+      }
+      put(x, parapetY, z, PAL.stone);
+      if ((x + z) % 2 === 0) put(x, crenY, z, PAL.stoneDark);
+    }
+  }
+
+  // ---- Banners on the north wall ----
+  for (let x = -30; x <= -18; x += 4) {
+    for (let y = BASE + 1; y <= BASE + 4; y++) put(x, y, W.z0, PAL.banner);
+    put(x, BASE + 4, W.z0, PAL.gold);
+  }
+
+  // ---- Corner towers ----
+  const towers = [[-31, -20], [-17, -20], [-31, -4], [-17, -4]];
+  for (const [tx, tz] of towers) {
+    cylinder(tx, tz, 3.5, BASE, BASE + 8, stoneAt);
+    // top crenellation ring
+    for (let x = tx - 3; x <= tx + 3; x++)
+      for (let z = tz - 3; z <= tz + 3; z++) {
+        const dx = x - tx, dz = z - tz;
+        if (dx * dx + dz * dz <= 3.5 * 3.5 && (x + z) % 2 === 0)
+          put(x, BASE + 9, z, PAL.stoneDark);
+      }
+    cone(tx, tz, 4, BASE + 10, 6, PAL.roofBlue);
+    // flag on tower
+    put(tx, BASE + 16, tz, PAL.gold);
+    put(tx, BASE + 17, tz, PAL.gold);
+    put(tx + 1, BASE + 17, tz, PAL.banner);
+    put(tx + 2, BASE + 17, tz, PAL.banner);
+  }
+
+  // ---- Gate flanking towers ----
+  cylinder(-28, -3, 2.2, BASE, BASE + 4, stoneAt);
+  cylinder(-20, -3, 2.2, BASE, BASE + 4, stoneAt);
+  cone(-28, -3, 3, BASE + 5, 4, PAL.roofRed);
+  cone(-20, -3, 3, BASE + 5, 4, PAL.roofRed);
+
+  // ---- Keep ----
+  const K = { x0: -28, x1: -20, z0: -16, z1: -8 };
+  const keepTop = BASE + 9;
+  for (let x = K.x0; x <= K.x1; x++) {
+    for (let z = K.z0; z <= K.z1; z++) {
+      for (let y = BASE; y <= keepTop; y++) {
+        put(x, y, z, stoneAt(x, y, z));
+      }
+    }
+  }
+  // keep battlements
+  for (let x = K.x0; x <= K.x1; x++) {
+    for (let z = K.z0; z <= K.z1; z++) {
+      const edge = (x === K.x0 || x === K.x1 || z === K.z0 || z === K.z1);
+      if (edge && (x + z) % 2 === 0) put(x, keepTop + 1, z, PAL.stoneDark);
+    }
+  }
+  // keep roof (stepped pyramid)
+  for (let i = 0; i < 6; i++) {
+    const x0 = K.x0 + i, x1 = K.x1 - i;
+    const z0 = K.z0 + i, z1 = K.z1 - i;
+    if (x0 > x1 || z0 > z1) break;
+    for (let x = x0; x <= x1; x++)
+      for (let z = z0; z <= z1; z++)
+        put(x, keepTop + 2 + i, z, i % 2 === 0 ? PAL.roofRed : 0x8a3030);
+  }
+  // keep flag
+  const flagY = keepTop + 8;
+  for (let y = keepTop + 2; y <= flagY; y++) put(CX, y, CZ, PAL.gold);
+  for (let x = CX + 1; x <= CX + 3; x++) {
+    put(x, flagY, CZ, PAL.banner);
+    put(x, flagY - 1, CZ, PAL.banner);
+  }
+
+  // ---- Inner courtyard details ----
+  // a couple of small huts inside the walls
+  for (let x = -20; x <= -18; x++)
+    for (let z = -6; z <= -4; z++)
+      for (let y = BASE; y <= BASE + 2; y++)
+        put(x, y, z, PAL.plaster[0]);
+  for (let x = -20; x <= -18; x++)
+    for (let z = -6; z <= -4; z++)
+      put(x, BASE + 3, z, PAL.roofGreen);
+}
+
+/* ============================================================
+   BRIDGE
+   ============================================================ */
+function buildBridge() {
+  const z0 = 0, z1 = 2;
+  // deck
+  for (let x = 0; x <= 12; x++) {
+    for (let z = z0; z <= z1; z++) {
+      put(x, 1, z, (x % 3 === 0) ? PAL.woodDark : PAL.wood);
+    }
+  }
+  // railings
+  for (let x = 0; x <= 12; x++) {
+    for (const z of [z0, z1]) {
+      put(x, 3, z, PAL.woodDark);
+    }
+    if (x % 4 === 0 || x === 12) {
+      put(x, 2, z0, PAL.woodDark);
+      put(x, 2, z1, PAL.woodDark);
+    }
+  }
+  // stone supports (visible above water at edges)
+  for (const x of [2, 5, 9]) {
+    put(x, 0, z0, PAL.stoneDark);
+    put(x, 0, z1, PAL.stoneDark);
+  }
+  // ramps to banks
+  for (let x = -2; x <= -1; x++) {
+    for (let z = z0; z <= z1; z++) {
+      put(x, 1, z, PAL.wood);
+      put(x, 2, z, PAL.woodDark);
+    }
+  }
+  for (let x = 13; x <= 14; x++) {
+    for (let z = z0; z <= z1; z++) {
+      put(x, 1, z, PAL.wood);
+      put(x, 2, z, PAL.woodDark);
+    }
+  }
+}
+
+/* ============================================================
+   HOUSES
+   ============================================================ */
+function buildHouse(hx, hz, hw, hd, wallH, roofH, wallColor, roofColor) {
+  // determine base = max height in footprint
+  let base = 0;
+  for (let x = hx - hw; x <= hx + hw; x++)
+    for (let z = hz - hd; z <= hz + hd; z++)
+      base = Math.max(base, hMap[idxOf(x, z)]);
+
+  // foundation fills any dips
+  for (let x = hx - hw; x <= hx + hw; x++) {
+    for (let z = hz - hd; z <= hz + hd; z++) {
+      const h = hMap[idxOf(x, z)];
+      for (let y = h; y < base; y++) put(x, y, z, PAL.stoneDark);
+    }
+  }
+
+  // walls (perimeter)
+  for (let x = hx - hw; x <= hx + hw; x++) {
+    for (let z = hz - hd; z <= hz + hd; z++) {
+      const edge = (x === hx - hw || x === hx + hw || z === hz - hd || z === hz + hd);
+      if (!edge) continue;
+      for (let y = base; y < base + wallH; y++) put(x, y, z, wallColor);
+    }
+  }
+
+  // door (on +z face)
+  for (let x = hx - 1; x <= hx + 1; x++)
+    for (let y = base; y < base + Math.min(2, wallH); y++)
+      put(x, y, hz + hd, PAL.woodDark);
+
+  // windows
+  put(hx - hw, base + 1, hz, PAL.window);
+  put(hx - hw, base + 1, hz + 1, PAL.window);
+  put(hx + hw, base + 1, hz - 1, PAL.window);
+
+  // roof
+  for (let i = 0; i < roofH; i++) {
+    const x0 = hx - hw + i, x1 = hx + hw - i;
+    const z0 = hz - hd + i, z1 = hz + hd - i;
+    if (x0 > x1 || z0 > z1) break;
+    for (let x = x0; x <= x1; x++)
+      for (let z = z0; z <= z1; z++)
+        put(x, base + wallH + i, z, i % 2 === 0 ? roofColor : PAL.woodDark);
+  }
+  // chimney
+  put(hx + hw - 1, base + wallH + 1, hz + hd - 1, PAL.stoneDark);
+  put(hx + hw - 1, base + wallH + 2, hz + hd - 1, PAL.stoneDark);
+  put(hx + hw - 1, base + wallH + 3, hz + hd - 1, PAL.stoneDark);
+}
+
+/* ============================================================
+   TREES
+   ============================================================ */
+function buildTree(x, z, gy, size) {
+  const trunkH = 2 + Math.floor(rng() * 3);
+  for (let y = 0; y < trunkH; y++) put(x, gy + y, z, PAL.trunk);
+
+  const cy = gy + trunkH;
+  const r = size;
+  for (let dx = -r; dx <= r; dx++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dz = -r; dz <= r; dz++) {
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 <= r * r + 0.6) {
+          const yy = cy + dy;
+          if (yy >= gy + 1) {
+            const c = PAL.leaf[Math.floor(rng() * PAL.leaf.length)];
+            put(x + dx, yy, z + dz, c);
+          }
+        }
+      }
+    }
+  }
+}
+
+/* ============================================================
+   ROCKS & FLOWERS
+   ============================================================ */
+function buildRock(x, z, gy, r) {
+  for (let dx = -r; dx <= r; dx++)
+    for (let dz = -r; dz <= r; dz++) {
+      for (let dy = 0; dy <= r; dy++) {
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 <= r * r + 0.8) {
+          put(x + dx, gy + dy, z + dz, rng() > 0.5 ? PAL.rock : PAL.rockDark);
+        }
+      }
+    }
+}
+
+function buildFlowers(x, z, gy, n) {
+  for (let i = 0; i < n; i++) {
+    const dx = Math.floor((rng() * 2 - 1) * 2);
+    const dz = Math.floor((rng() * 2 - 1) * 2);
+    const xx = x + dx, zz = z + dz;
+    if (Math.abs(xx) >= HALF || Math.abs(zz) >= HALF) continue;
+    const h = hMap[idxOf(xx, zz)];
+    put(xx, h, zz, PAL.flower[Math.floor(rng() * PAL.flower.length)]);
+  }
+}
+
+/* ============================================================
+   PLACEMENT HELPERS
+   ============================================================ */
+const placed = [];
+function canPlace(x, z, rad) {
+  for (const o of placed) if (Math.hypot(o.x - x, o.z - z) < o.rad + rad) return false;
+  return true;
+}
+function markPlaced(x, z, rad) { placed.push({ x, z, rad }); }
+
+function terrainOK(x, z) {
+  if (Math.abs(x) >= HALF - 3 || Math.abs(z) >= HALF - 3) return false;
+  const dd = Math.abs(x - riverCenter(z));
+  if (dd < RIVER_HALF + 2) return false;
+  const dc = Math.hypot(x - CX, z - CZ);
+  if (dc < 18) return false;
+  return true;
+}
+
+function footprintFits(hx, hz, hw, hd) {
+  const h = hMap[idxOf(hx, hz)];
+  for (let x = hx - hw; x <= hx + hw; x++) {
+    for (let z = hz - hd; z <= hz + hd; z++) {
+      const i = idxOf(x, z);
+      if (riverMap[i]) return false;
+      if (hMap[i] > h + 1) return false;
+    }
+  }
+  return true;
+}
+
+/* ============================================================
+   BUILD SCENE CONTENT
+   ============================================================ */
+buildCastle();
+buildBridge();
+
+// ---- Houses ----
+const houseColors = [
+  [PAL.plaster[0], PAL.roofRed],
+  [PAL.plaster[1], PAL.roofBlue],
+  [PAL.plaster[2], PAL.roofGreen]
+];
+let houseCount = 0;
+for (let attempt = 0; attempt < 4000 && houseCount < 11; attempt++) {
+  const x = Math.floor((rng() * 2 - 1) * (HALF - 8));
+  const z = Math.floor((rng() * 2 - 1) * (HALF - 8));
+  if (!terrainOK(x, z)) continue;
+  const hw = 2 + Math.floor(rng() * 2);
+  const hd = 2 + Math.floor(rng() * 2);
+  if (!footprintFits(x, z, hw, hd)) continue;
+  if (!canPlace(x, z, hw + hd)) continue;
+
+  const cols = houseColors[houseCount % houseColors.length];
+  buildHouse(x, z, hw, hd, 3, 3, cols[0], cols[1]);
+  markPlaced(x, z, Math.max(hw, hd) + 3);
+  houseCount++;
+}
+
+// ---- Trees ----
+let treeCount = 0;
+for (let attempt = 0; attempt < 6000 && treeCount < 44; attempt++) {
+  const x = Math.floor((rng() * 2 - 1) * (HALF - 4));
+  const z = Math.floor((rng() * 2 - 1) * (HALF - 4));
+  if (Math.abs(x) >= HALF - 4 || Math.abs(z) >= HALF - 4) continue;
+  const i = idxOf(x, z);
+  if (riverMap[i]) continue;
+  const h = hMap[i];
+  if (h <= 0) continue;
+  const dd = Math.abs(x - riverCenter(z));
+  if (dd < RIVER_HALF + 1) continue;
+  if (!canPlace(x, z, 4)) continue;
+
+  buildTree(x, z, h, 2 + Math.floor(rng() * 2));
+  markPlaced(x, z, 4);
+  treeCount++;
+}
+
+// ---- Rocks ----
+let rockCount = 0;
+for (let attempt = 0; attempt < 2000 && rockCount < 16; attempt++) {
+  const x = Math.floor((rng() * 2 - 1) * (HALF - 4));
+  const z = Math.floor((rng() * 2 - 1) * (HALF - 4));
+  const i = idxOf(x, z);
+  if (riverMap[i]) continue;
+  const h = hMap[i];
+  if (h <= 0) continue;
+  if (!canPlace(x, z, 3)) continue;
+  buildRock(x, z, h, 1 + Math.floor(rng() * 2));
+  markPlaced(x, z, 3);
+  rockCount++;
+}
+
+// ---- Flowers ----
+let flowerCount = 0;
+for (let attempt = 0; attempt < 1200 && flowerCount < 22; attempt++) {
+  const x = Math.floor((rng() * 2 - 1) * (HALF - 6));
+  const z = Math.floor((rng() * 2 - 1) * (HALF - 6));
+  const i = idxOf(x, z);
+  if (riverMap[i]) continue;
+  const h = hMap[i];
+  if (h <= 0) continue;
+  buildFlowers(x, z, h, 3);
+  flowerCount++;
+}
+
+/* ============================================================
+   THREE.JS SCENE
+   ============================================================ */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fc4f0);
+scene.fog = new THREE.Fog(0x8fc4f0, 70, 190);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 600);
+camera.position.set(52, 46, 62);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(-8, 10, -6);
+controls.enableDamping = true;
+controls.dampingFactor = 0.075;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 12;
+controls.maxDistance = 220;
+
+/* ---------------- Lighting ---------------- */
+const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x6a8f4a, 1.0);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff2d0, 2.0);
+sun.position.set(55, 80, 35);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const sd = 70;
+sun.shadow.camera.left = -sd;
+sun.shadow.camera.right = sd;
+sun.shadow.camera.top = sd;
+sun.shadow.camera.bottom = -sd;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 260;
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.03;
+scene.add(sun);
+sun.target.position.set(-8, 0, -6);
+scene.add(sun.target);
+
+const fill = new THREE.DirectionalLight(0x88aaff, 0.45);
+fill.position.set(-50, 35, -40);
+scene.add(fill);
+
+/* ---------------- Voxel Instanced Meshes ---------------- */
+{
+  const byColor = new Map();
+  for (const v of voxelMap.values()) {
+    if (!byColor.has(v.c)) byColor.set(v.c, []);
+    byColor.get(v.c).push(v);
+  }
+
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const dummy = new THREE.Object3D();
+  const matCache = new Map();
+
+  for (const [color, list] of byColor) {
+    if (!matCache.has(color)) matCache.set(color, new THREE.MeshLambertMaterial({ color }));
+    const mesh = new THREE.InstancedMesh(boxGeo, matCache.get(color), list.length);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    for (let i = 0; i < list.length; i++) {
+      const v = list[i];
+      dummy.position.set(v.x + 0.5, v.y + 0.5, v.z + 0.5);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    scene.add(mesh);
+  }
+}
+
+/* ---------------- World base plate ---------------- */
+{
+  const baseGeo = new THREE.BoxGeometry(SIZE + 4, 3, SIZE + 4);
+  const baseMat = new THREE.MeshLambertMaterial({ color: 0x4a4238 });
+  const base = new THREE.Mesh(baseGeo, baseMat);
+  base.position.set(0, -1.5, 0);
+  base.receiveShadow = true;
+  base.castShadow = false;
+  scene.add(base);
+}
+
+/* ============================================================
+   WATER
+   ============================================================ */
+{
+  const positions = [];
+  const indices = [];
+  let vc = 0;
+  const WY = 1.05;
+
+  for (let x = -HALF; x < HALF; x++) {
+    for (let z = -HALF; z < HALF; z++) {
+      const i = idxOf(x, z);
+      if (!riverMap[i]) continue;
+      const x0 = x, x1 = x + 1, z0 = z, z1 = z + 1;
+      positions.push(
+        x0, WY, z0,
+        x0, WY, z1,
+        x1, WY, z1,
+        x1, WY, z0
+      );
+      indices.push(vc, vc + 1, vc + 2, vc, vc + 2, vc + 3);
+      vc += 4;
+    }
+  }
+
+  const waterGeo = new THREE.BufferGeometry();
+  waterGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  waterGeo.setIndex(indices);
+  waterGeo.computeBoundingSphere();
+
+  const waterMat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uDeep: { value: new THREE.Color(0x123a63) },
+      uShallow: { value: new THREE.Color(0x3f8fc4) },
+      uSky: { value: new THREE.Color(0xa8d8ff) }
+    },
+    vertexShader: `
+      uniform float uTime;
+      varying vec3 vWorld;
+      varying float vWave;
+      void main() {
+        vec3 p = position;
+        float w = sin(uTime * 1.6 + p.x * 0.55 + p.z * 0.4) * 0.09
+                + sin(uTime * 2.4 - p.x * 0.31 + p.z * 0.72) * 0.055;
+        p.y += w;
+        vWave = w;
+        vWorld = p;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uDeep;
+      uniform vec3 uShallow;
+      uniform vec3 uSky;
+      varying vec3 vWorld;
+      varying float vWave;
+      void main() {
+        float r1 = sin(vWorld.x * 2.1 + uTime * 1.15) * sin(vWorld.z * 2.1 - uTime * 0.85);
+        float r2 = sin(vWorld.x * 3.9 - uTime * 1.6) * sin(vWorld.z * 3.3 + uTime * 1.25);
+        float t = clamp(r1 * 0.35 + r2 * 0.35 + vWave * 3.5 + 0.5, 0.0, 1.0);
+        vec3 col = mix(uDeep, uShallow, t);
+        float spec = pow(max(0.0, t - 0.62), 3.0) * 2.4;
+        col += vec3(0.92, 0.97, 1.0) * spec * 0.35;
+        col = mix(col, uSky, clamp(vWave * 2.2 + 0.35, 0.0, 0.55));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+
+  const water = new THREE.Mesh(waterGeo, waterMat);
+  water.frustumCulled = false;
+  scene.add(water);
+  window.__waterMat = waterMat;
+}
+
+const waterMat = window.__waterMat;
+
+/* ============================================================
+   ANIMATION LOOP
+   ============================================================ */
+const clock = new THREE.Clock();
+
+function animate() {
+  const t = clock.getElapsedTime();
+  if (waterMat) waterMat.uniforms.uTime.value = t;
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxel Fantasy Castle</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #87ceeb; }
+  canvas { display: block; }
+  #info {
+    position: fixed;
+    left: 16px;
+    top: 16px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(20, 30, 40, 0.55);
+    color: #eaf6ff;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+  }
+</style>
+</head>
+<body>
+<div id="info">Voxel Fantasy Castle • drag to orbit • scroll to zoom</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* -------------------------------------------------------------------------- */
+/*  Basic setup                                                               */
+/* -------------------------------------------------------------------------- */
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xb8d8ff, 150, 340);
+
+const camera = new THREE.PerspectiveCamera(
+  45,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  1000
+);
+camera.position.set(110, 85, 110);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(-5, 5, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 30;
+controls.maxDistance = 260;
+controls.maxPolarAngle = Math.PI / 2 - 0.05;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.35;
+controls.update();
+
+/* -------------------------------------------------------------------------- */
+/*  Sky, sun, lights                                                          */
+/* -------------------------------------------------------------------------- */
+
+const skyGeo = new THREE.SphereGeometry(400, 32, 16);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: {
+    topColor: { value: new THREE.Color(0x3a8fdf) },
+    bottomColor: { value: new THREE.Color(0xd8efff) }
+  },
+  vertexShader: `
+    varying vec3 vWorldPosition;
+    void main() {
+      vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+      vWorldPosition = worldPosition.xyz;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 topColor;
+    uniform vec3 bottomColor;
+    varying vec3 vWorldPosition;
+    void main() {
+      float h = normalize(vWorldPosition).y;
+      float t = smoothstep(-0.1, 0.6, h);
+      gl_FragColor = vec4(mix(bottomColor, topColor, t), 1.0);
+    }
+  `
+});
+const sky = new THREE.Mesh(skyGeo, skyMat);
+scene.add(sky);
+
+const sunDisc = new THREE.Mesh(
+  new THREE.SphereGeometry(12, 16, 16),
+  new THREE.MeshBasicMaterial({ color: 0xfff2c0, toneMapped: false })
+);
+sunDisc.position.set(180, 160, 100);
+scene.add(sunDisc);
+
+const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x6a8a5a, 0.9);
+scene.add(hemi);
+
+const sunLight = new THREE.DirectionalLight(0xfff0d0, 2.2);
+sunLight.position.set(80, 120, 60);
+sunLight.target.position.set(0, 0, 0);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.left = -110;
+sunLight.shadow.camera.right = 110;
+sunLight.shadow.camera.top = 110;
+sunLight.shadow.camera.bottom = -110;
+sunLight.shadow.camera.near = 1;
+sunLight.shadow.camera.far = 300;
+sunLight.shadow.bias = -0.0005;
+sunLight.shadow.normalBias = 0.02;
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+const fill = new THREE.DirectionalLight(0x88aaff, 0.4);
+fill.position.set(-60, 40, -80);
+scene.add(fill);
+
+/* -------------------------------------------------------------------------- */
+/*  World constants & procedural helpers                                      */
+/* -------------------------------------------------------------------------- */
+
+const CELL = 2.5;
+const N = 72;
+const WORLD = N * CELL;
+const HALF_WORLD = WORLD / 2;
+const CASTLE_X = -46;
+const CASTLE_Z = -12;
+const VILLAGE_X = 40;
+const VILLAGE_Z = 8;
+const BRIDGE_Z = -12;
+const WATER_LEVEL = 0.28;
+const CASTLE_GROUND = 3.0;
+
+function hash2(x, y) {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function smoothNoise(x, z, scale) {
+  const fx = x * scale;
+  const fz = z * scale;
+  const ix = Math.floor(fx);
+  const iz = Math.floor(fz);
+  const tx = fx - ix;
+  const tz = fz - iz;
+  const u = tx * tx * (3 - 2 * tx);
+  const v = tz * tz * (3 - 2 * tz);
+  const a = hash2(ix, iz);
+  const b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1);
+  const d = hash2(ix + 1, iz + 1);
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function riverCenterX(z) {
+  return 18 * Math.sin(z * 0.06) + 7 * Math.sin(z * 0.18 + 1.0) - 4;
+}
+
+function riverHalfWidth(z) {
+  return 7 + 1.5 * Math.sin(z * 0.21 + 0.5);
+}
+
+function terrainHeight(x, z) {
+  const distRiver = Math.abs(x - riverCenterX(z));
+  const hw = riverHalfWidth(z);
+
+  if (distRiver < hw) return 0.05;
+  if (distRiver < hw + 3.5) return 1.2 + 0.2 * Math.sin(z * 0.4);
+
+  const n =
+    smoothNoise(x, z, 0.035) * 2.0 +
+    smoothNoise(x + 10, z - 5, 0.08) * 1.0;
+  let h = 2.2 + n * 1.6;
+
+  const dCastle = Math.hypot(x - CASTLE_X, z - CASTLE_Z);
+  if (dCastle < 20) {
+    const t = smoothstep(14, 20, dCastle);
+    h = THREE.MathUtils.lerp(CASTLE_GROUND, h, t);
+  }
+
+  const dVillage = Math.hypot(x - VILLAGE_X, z - VILLAGE_Z);
+  if (dVillage < 20) {
+    const t = smoothstep(14, 20, dVillage);
+    h = THREE.MathUtils.lerp(2.2, h, t);
+  }
+
+  return h;
+}
+
+function rand(seed) {
+  const n = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+function pickColor(palette, seed) {
+  const r = rand(seed);
+  return palette[Math.floor(r * palette.length) % palette.length];
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Palettes                                                                  */
+/* -------------------------------------------------------------------------- */
+
+const COLORS = {
+  grass: [0x5a9e4a, 0x4f8f3d, 0x6cb45a, 0x4b8a3a, 0x68a84a],
+  dirt: [0x6b4a32, 0x7a5a3a, 0x5a3e2a, 0x806040],
+  riverbed: [0x3b4a3a, 0x4a5a44, 0x2f3b32, 0x5a6a54],
+  stone: [0x8a8a8a, 0x9a9a9a, 0x777777, 0x6a6a6a, 0xa0a0a0],
+  darkStone: [0x5a5a5a, 0x4a4a4a, 0x6a6a6a],
+  wood: [0x8a5a32, 0x9a6a3a, 0x6a4a2a, 0x7a5a32],
+  darkWood: [0x4a2a1a, 0x5a3a2a, 0x3a1a1a],
+  plaster: [0xe8d8b0, 0xf0e0c0, 0xd8c8a0, 0xf8e8c8],
+  roof: [0xb04a3a, 0x8a3a2a, 0x3a5a8a, 0x6a3a7a, 0xc06a2a, 0x4a6a3a],
+  leaf: [0x3a7a3a, 0x4a8a4a, 0x2a6a2a, 0x5a9a4a, 0x7a9a3a, 0x8a8a3a],
+  pine: [0x2a5a3a, 0x3a6a4a, 0x1a4a2a, 0x4a7a5a],
+  glow: [0xffcc66, 0xffaa44, 0x88ddff, 0x66ccff, 0xffddaa],
+  cloud: 0xf8f8ff,
+  cloudShadow: 0xd8e8ff
+};
+
+/* -------------------------------------------------------------------------- */
+/*  Block collection                                                          */
+/* -------------------------------------------------------------------------- */
+
+const solidBlocks = [];
+const glowBlocks = [];
+const cloudBlocks = [];
+
+function addBlock(x, y, z, sx, sy, sz, color, glow = false) {
+  const b = { x, y, z, sx, sy, sz, color };
+  if (glow) glowBlocks.push(b);
+  else solidBlocks.push(b);
+}
+
+function addCloudBlock(x, y, z, sx, sy, sz, color) {
+  cloudBlocks.push({ x, y, z, sx, sy, sz, color });
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Terrain                                                                   */
+/* -------------------------------------------------------------------------- */
+
+function generateTerrain() {
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      const x = (i - (N - 1) / 2) * CELL;
+      const z = (j - (N - 1) / 2) * CELL;
+      const h = terrainHeight(x, z);
+      const distRiver = Math.abs(x - riverCenterX(z));
+      const hw = riverHalfWidth(z);
+      const isRiver = distRiver < hw;
+      const isBank = distRiver < hw + 3.5;
+      const seed = i * 12.9898 + j * 78.233;
+
+      if (isRiver) {
+        addBlock(
+          x,
+          -0.1,
+          z,
+          CELL,
+          0.3,
+          CELL,
+          pickColor(COLORS.riverbed, seed)
+        );
+
+        if (rand(seed + 1.7) > 0.82) {
+          addBlock(
+            x + (rand(seed + 2.3) - 0.5) * CELL * 0.5,
+            -0.05,
+            z + (rand(seed + 3.1) - 0.5) * CELL * 0.5,
+            0.5 + rand(seed + 4.2) * 0.5,
+            0.15 + rand(seed + 5.3) * 0.2,
+            0.5 + rand(seed + 6.4) * 0.5,
+            pickColor(COLORS.stone, seed + 7.5)
+          );
+        }
+        continue;
+      }
+
+      const grassColor = pickColor(COLORS.grass, seed);
+      const dirtColor = pickColor(COLORS.dirt, seed + 1.3);
+      const grassH = 0.22;
+      const dirtH = Math.max(0.12, h - grassH);
+
+      if (dirtH > 0.12) {
+        addBlock(x, dirtH / 2, z, CELL, dirtH, CELL, dirtColor);
+      }
+      addBlock(x, h - grassH / 2, z, CELL, grassH, CELL, grassColor);
+
+      if (rand(seed + 3.7) > 0.93) {
+        const flowerColor = rand(seed + 4.9) > 0.5 ? 0xffcc66 : 0xffffff;
+        addBlock(
+          x + (rand(seed + 5.1) - 0.5) * CELL * 0.6,
+          h + 0.25,
+          z + (rand(seed + 6.3) - 0.5) * CELL * 0.6,
+          0.3,
+          0.4,
+          0.3,
+          flowerColor
+        );
+      }
+
+      if (isBank && rand(seed + 7.7) > 0.86) {
+        addBlock(
+          x + (rand(seed + 8.9) - 0.5) * CELL * 0.7,
+          h + 0.15,
+          z + (rand(seed + 9.1) - 0.5) * CELL * 0.7,
+          0.7 + rand(seed + 10.3) * 0.6,
+          0.4 + rand(seed + 11.5) * 0.4,
+          0.7 + rand(seed + 12.7) * 0.6,
+          pickColor(COLORS.stone, seed + 13.9)
+        );
+      }
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Bridge                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function generateBridge() {
+  const z = BRIDGE_Z;
+  const xStart = -32;
+  const xEnd = -8;
+  const widthZ = 4.0;
+  const westY = terrainHeight(xStart, z) + 0.05;
+  const eastY = terrainHeight(xEnd, z) + 0.05;
+
+  const deckY = (t) => {
+    const base = THREE.MathUtils.lerp(westY, eastY, t);
+    return base + 0.8 * Math.sin(Math.PI * t);
+  };
+
+  const steps = 28;
+  for (let i = 0; i < steps; i++) {
+    const t = (i + 0.5) / steps;
+    const x = THREE.MathUtils.lerp(xStart, xEnd, t);
+    const y = deckY(t);
+    const color = pickColor(COLORS.wood, i * 3.7);
+
+    addBlock(x, y, z, 1.05, 0.25, widthZ, color);
+
+    if (i % 2 === 0) {
+      const railColor = pickColor(COLORS.darkWood, i * 2.1);
+      addBlock(x, y + 1.0, z - widthZ / 2 + 0.1, 0.25, 1.0, 0.25, railColor);
+      addBlock(x, y + 1.0, z + widthZ / 2 - 0.1, 0.25, 1.0, 0.25, railColor);
+
+      if (i % 4 === 0) {
+        addBlock(x, y + 1.55, z - widthZ / 2 + 0.1, 0.3, 0.3, 0.3, COLORS.glow[0], true);
+        addBlock(x, y + 1.55, z + widthZ / 2 - 0.1, 0.3, 0.3, 0.3, COLORS.glow[0], true);
+      }
+    }
+
+    if (i % 2 === 1) {
+      const railColor = pickColor(COLORS.darkWood, i * 2.3);
+      addBlock(x, y + 0.7, z - widthZ / 2 + 0.1, 1.9, 0.15, 0.15, railColor);
+      addBlock(x, y + 0.7, z + widthZ / 2 - 0.1, 1.9, 0.15, 0.15, railColor);
+    }
+  }
+
+  const abutmentX = [-27.5, -16.5];
+  for (const ax of abutmentX) {
+    const h = terrainHeight(ax, z);
+    const topY = deckY((ax - xStart) / (xEnd - xStart));
+    const height = Math.max(0.5, topY - 0.5 - h);
+    addBlock(
+      ax,
+      h + height / 2,
+      z,
+      1.4,
+      height,
+      widthZ + 0.8,
+      pickColor(COLORS.darkStone, ax)
+    );
+  }
+
+  const archStart = -26.5;
+  const archEnd = -17.5;
+  const archSteps = 12;
+  for (let i = 0; i < archSteps; i++) {
+    const t = (i + 0.5) / archSteps;
+    const x = THREE.MathUtils.lerp(archStart, archEnd, t);
+    const archY = 1.0 + 1.2 * Math.sin(Math.PI * t);
+    addBlock(
+      x,
+      archY,
+      z,
+      1.0,
+      0.5,
+      widthZ + 0.4,
+      pickColor(COLORS.stone, i * 4.1)
+    );
+  }
+
+  addBlock(
+    -22,
+    1.2,
+    z,
+    1.2,
+    2.0,
+    widthZ + 0.6,
+    pickColor(COLORS.darkStone, 77)
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Castle                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function addCastleBlock(lx, ly, lz, sx, sy, sz, color, glow = false) {
+  addBlock(
+    CASTLE_X + lx,
+    CASTLE_GROUND + ly,
+    CASTLE_Z + lz,
+    sx,
+    sy,
+    sz,
+    color,
+    glow
+  );
+}
+
+function generateCastle() {
+  /* ---- curtain walls ---- */
+  addCastleBlock(-13, 3.0, 0, 2, 6, 28, pickColor(COLORS.stone, 1));
+  addCastleBlock(0, 3.0, -13, 28, 6, 2, pickColor(COLORS.stone, 2));
+  addCastleBlock(0, 3.0, 13, 28, 6, 2, pickColor(COLORS.stone, 3));
+
+  // East wall split around gate
+  addCastleBlock(13, 3.0, -8, 2, 6, 12, pickColor(COLORS.stone, 4));
+  addCastleBlock(13, 3.0, 8, 2, 6, 12, pickColor(COLORS.stone, 5));
+  addCastleBlock(13, 5.0, 0, 2, 2, 4, pickColor(COLORS.darkStone, 6));
+
+  // wall crenellations
+  for (let lz = -13; lz <= 13; lz += 2) {
+    addCastleBlock(-13, 6.5, lz, 2, 1, 1.2, pickColor(COLORS.darkStone, lz));
+    addCastleBlock(13, 6.5, lz, 2, 1, 1.2, pickColor(COLORS.darkStone, lz + 3));
+  }
+  for (let lx = -13; lx <= 13; lx += 2) {
+    addCastleBlock(lx, 6.5, -13, 1.2, 1, 2, pickColor(COLORS.darkStone, lx));
+    addCastleBlock(lx, 6.5, 13, 1.2, 1, 2, pickColor(COLORS.darkStone, lx + 5));
+  }
+
+  // wall buttresses
+  for (let lz = -12; lz <= 12; lz += 4) {
+    addCastleBlock(-14.2, 3.0, lz, 0.5, 6, 1.2, pickColor(COLORS.darkStone, lz));
+    addCastleBlock(14.2, 3.0, lz, 0.5, 6, 1.2, pickColor(COLORS.darkStone, lz + 7));
+  }
+  for (let lx = -12; lx <= 12; lx += 4) {
+    addCastleBlock(lx, 3.0, -14.2, 1.2, 6, 0.5, pickColor(COLORS.darkStone, lx));
+    addCastleBlock(lx, 3.0, 14.2, 1.2, 6, 0.5, pickColor(COLORS.darkStone, lx + 9));
+  }
+
+  /* ---- corner towers ---- */
+  const towerCorners = [
+    [-13, -13],
+    [-13, 13],
+    [13, -13],
+    [13, 13]
+  ];
+
+  for (let t = 0; t < towerCorners.length; t++) {
+    const [tx, tz] = towerCorners[t];
+    addCastleBlock(tx, 5.0, tz, 5, 10, 5, pickColor(COLORS.stone, t + 20));
+
+    // crenellations
+    for (let a = -2; a <= 2; a += 1) {
+      addCastleBlock(tx + a, 10.5, tz - 2.5, 1, 1, 1, pickColor(COLORS.darkStone, t + a + 30));
+      addCastleBlock(tx + a, 10.5, tz + 2.5, 1, 1, 1, pickColor(COLORS.darkStone, t + a + 40));
+      addCastleBlock(tx - 2.5, 10.5, tz + a, 1, 1, 1, pickColor(COLORS.darkStone, t + a + 50));
+      addCastleBlock(tx + 2.5, 10.5, tz + a, 1, 1, 1, pickColor(COLORS.darkStone, t + a + 60));
+    }
+
+    // roof layers
+    const roofPalette = t % 2 === 0 ? COLORS.roof[2] : COLORS.roof[3];
+    addCastleBlock(tx, 11.0, tz, 6, 1, 6, roofPalette);
+    addCastleBlock(tx, 12.0, tz, 4, 1, 4, roofPalette);
+    addCastleBlock(tx, 13.0, tz, 2, 1, 2, roofPalette);
+    addCastleBlock(tx, 14.0, tz, 0.8, 1.2, 0.8, roofPalette);
+
+    // flagpole + flag
+    addCastleBlock(tx, 15.2, tz, 0.25, 3.0, 0.25, COLORS.darkWood[0]);
+    addCastleBlock(tx + 1.1, 16.2, tz, 1.8, 1.0, 0.15, t % 2 === 0 ? 0xb04a3a : 0x3a5a8a);
+  }
+
+  /* ---- gatehouse towers ---- */
+  const gateTowers = [
+    [14, -5],
+    [14, 5]
+  ];
+
+  for (let t = 0; t < gateTowers.length; t++) {
+    const [tx, tz] = gateTowers[t];
+    addCastleBlock(tx, 6.0, tz, 4, 12, 4, pickColor(COLORS.darkStone, t + 70));
+
+    // roof
+    const roofPalette = t % 2 === 0 ? COLORS.roof[0] : COLORS.roof[2];
+    addCastleBlock(tx, 13.0, tz, 5, 1, 5, roofPalette);
+    addCastleBlock(tx, 14.0, tz, 3, 1, 3, roofPalette);
+    addCastleBlock(tx, 15.0, tz, 1.5, 1.2, 1.5, roofPalette);
+
+    // flagpole
+    addCastleBlock(tx, 16.4, tz, 0.25, 3.0, 0.25, COLORS.darkWood[0]);
+    addCastleBlock(tx + 1.1, 17.4, tz, 1.8, 1.0, 0.15, 0xb04a3a);
+  }
+
+  // gate arch blocks
+  for (let lz = -2; lz <= 2; lz += 1) {
+    const archH = 4.0 + 0.6 * Math.sin((lz + 2) / 4 * Math.PI);
+    addCastleBlock(13, archH, lz, 2.2, 0.6, 1.0, pickColor(COLORS.stone, lz + 80));
+  }
+
+  /* ---- main keep ---- */
+  const keepX = -3;
+  const keepZ = -3;
+  const keepW = 10;
+  const keepD = 10;
+  const keepH = 18;
+
+  addCastleBlock(keepX, keepH / 2, keepZ, keepW, keepH, keepD, pickColor(COLORS.stone, 90));
+
+  // horizontal bands
+  for (let y = 2.0; y < keepH; y += 4.0) {
+    addCastleBlock(keepX, y, keepZ, keepW + 0.25, 0.35, keepD + 0.25, pickColor(COLORS.darkStone, y));
+  }
+
+  // corner pilasters
+  const pilasterOffsets = [
+    [-keepW / 2 + 0.5, -keepD / 2 + 0.5],
+    [-keepW / 2 + 0.5, keepD / 2 - 0.5],
+    [keepW / 2 - 0.5, -keepD / 2 + 0.5],
+    [keepW / 2 - 0.5, keepD / 2 - 0.5]
+  ];
+  for (const [px, pz] of pilasterOffsets) {
+    addCastleBlock(keepX + px, keepH / 2, keepZ + pz, 1, keepH, 1, pickColor(COLORS.darkStone, px + pz));
+  }
+
+  // windows on keep
+  const winColor = COLORS.glow[2];
+  for (let y = 4.0; y < keepH - 2; y += 5.0) {
+    addCastleBlock(keepX + keepW / 2 + 0.1, y, keepZ - 2.0, 0.2, 1.5, 0.8, winColor, true);
+    addCastleBlock(keepX + keepW / 2 + 0.1, y, keepZ + 2.0, 0.2, 1.5, 0.8, winColor, true);
+    addCastleBlock(keepX - 2.0, y, keepZ + keepD / 2 + 0.1, 0.8, 1.5, 0.2, winColor, true);
+    addCastleBlock(keepX + 2.0, y, keepZ + keepD / 2 + 0.1, 0.8, 1.5, 0.2, winColor, true);
+  }
+
+  // keep crenellations
+  for (let lx = -keepW / 2 + 0.5; lx <= keepW / 2 - 0.5; lx += 1.5) {
+    addCastleBlock(keepX + lx, keepH + 0.5, keepZ - keepD / 2 + 0.5, 1, 1, 1, pickColor(COLORS.darkStone, lx));
+    addCastleBlock(keepX + lx, keepH + 0.5, keepZ + keepD / 2 - 0.5, 1, 1, 1, pickColor(COLORS.darkStone, lx + 3));
+  }
+  for (let lz = -keepD / 2 + 0.5; lz <= keepD / 2 - 0.5; lz += 1.5) {
+    addCastleBlock(keepX - keepW / 2 + 0.5, keepH + 0.5, keepZ + lz, 1, 1, 1, pickColor(COLORS.darkStone, lz));
+    addCastleBlock(keepX + keepW / 2 - 0.5, keepH + 0.5, keepZ + lz, 1, 1, 1, pickColor(COLORS.darkStone, lz + 5));
+  }
+
+  // keep corner turrets
+  const turretOffsets = pilasterOffsets;
+  for (let t = 0; t < turretOffsets.length; t++) {
+    const [tx, tz] = turretOffsets[t];
+    const wx = keepX + tx;
+    const wz = keepZ + tz;
+    addCastleBlock(wx, 11.0, wz, 3, 22, 3, pickColor(COLORS.stone, t + 100));
+
+    // turret roof
+    const roofPalette = t % 2 === 0 ? COLORS.roof[2] : COLORS.roof[3];
+    addCastleBlock(wx, 22.5, wz, 4, 1, 4, roofPalette);
+    addCastleBlock(wx, 23.5, wz, 2.5, 1, 2.5, roofPalette);
+    addCastleBlock(wx, 24.5, wz, 1.0, 1.2, 1.0, roofPalette);
+
+    // small flag
+    addCastleBlock(wx, 25.8, wz, 0.2, 2.2, 0.2, COLORS.darkWood[0]);
+    addCastleBlock(wx + 0.9, 26.6, wz, 1.4, 0.8, 0.12, t % 2 === 0 ? 0xb04a3a : 0x3a5a8a);
+  }
+
+  // central spire
+  addCastleBlock(keepX, keepH + 3.0, keepZ, 4, 6, 4, pickColor(COLORS.stone, 120));
+  addCastleBlock(keepX, keepH + 6.5, keepZ, 5, 1, 5, COLORS.roof[2]);
+  addCastleBlock(keepX, keepH + 7.5, keepZ, 3, 1, 3, COLORS.roof[2]);
+  addCastleBlock(keepX, keepH + 8.5, keepZ, 1.8, 1.2, 1.8, COLORS.roof[3]);
+
+  // glowing crystal
+  addCastleBlock(keepX, keepH + 9.6, keepZ, 1.0, 1.2, 1.0, COLORS.glow[2], true);
+  addCastleBlock(keepX + 0.8, keepH + 9.4, keepZ + 0.4, 0.6, 0.8, 0.6, COLORS.glow[3], true);
+  addCastleBlock(keepX - 0.7, keepH + 9.5, keepZ - 0.5, 0.6, 0.8, 0.6, COLORS.glow[3], true);
+
+  /* ---- banners on keep ---- */
+  addCastleBlock(keepX + keepW / 2 + 0.15, 13.0, keepZ - 1.5, 0.2, 5.0, 1.4, 0xb04a3a);
+  addCastleBlock(keepX - 2.0, 14.0, keepZ + keepD / 2 + 0.15, 1.4, 4.0, 0.2, 0x3a5a8a);
+
+  /* ---- small castle buildings ---- */
+  // These are added through the generic house builder below.
+  // We will call addHouse from the village section, but here we add simple
+  // stone/wood outbuildings to keep the castle courtyard detailed.
+
+  // stable
+  addCastleBlock(8, 1.0, 8, 6, 2, 4, pickColor(COLORS.stone, 130));
+  addCastleBlock(8, 3.0, 8, 6.5, 1.5, 4.5, pickColor(COLORS.roof[1], 131));
+  addCastleBlock(8, 2.0, 6.2, 1.2, 2.0, 0.2, COLORS.darkWood[0]);
+
+  // chapel
+  addCastleBlock(-10, 1.5, 8, 5, 3, 5, pickColor(COLORS.stone, 140));
+  addCastleBlock(-10, 4.0, 8, 6, 1.5, 6, pickColor(COLORS.roof[2], 141));
+  addCastleBlock(-10, 6.0, 8, 2, 2, 2, pickColor(COLORS.stone, 142));
+  addCastleBlock(-10, 7.5, 8, 1.5, 1.5, 1.5, COLORS.roof[2]);
+
+  /* ---- courtyard paths ---- */
+  for (let i = 0; i < 18; i++) {
+    const t = i / 17;
+    const lx = THREE.MathUtils.lerp(14, keepX, t);
+    const lz = THREE.MathUtils.lerp(0, keepZ, t);
+    addCastleBlock(lx, 0.08, lz, 1.2, 0.16, 1.2, pickColor(COLORS.stone, i + 150));
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Village houses                                                            */
+/* -------------------------------------------------------------------------- */
+
+function transformLocal(rot, lx, lz) {
+  switch (rot) {
+    case 0: return [lx, lz];
+    case 1: return [lz, -lx];
+    case 2: return [-lx, -lz];
+    case 3: return [-lz, lx];
+    default: return [lx, lz];
+  }
+}
+
+function addHouse(x, z, rot, w, d, groundY, style) {
+  const styles = [
+    { wall: COLORS.plaster[0], roof: COLORS.roof[0], trim: COLORS.darkWood[0], stone: COLORS.stone[0] },
+    { wall: COLORS.stone[0], roof: COLORS.roof[1], trim: COLORS.darkWood[1], stone: COLORS.stone[1] },
+    { wall: COLORS.plaster[1], roof: COLORS.roof[2], trim: COLORS.darkWood[2], stone: COLORS.stone[2] },
+    { wall: COLORS.stone[1], roof: COLORS.roof[3], trim: COLORS.darkWood[0], stone: COLORS.stone[3] }
+  ];
+  const data = styles[style % 4];
+
+  const addHB = (lx, ly, lz, sx, sy, sz, color, glow = false) => {
+    const [wx, wz] = transformLocal(rot, lx, lz);
+    let dxs = sx;
+    let dzs = sz;
+    if (rot % 2 === 1) {
+      dxs = sz;
+      dzs = sx;
+    }
+    addBlock(x + wx, groundY + ly, z + wz, dxs, sy, dzs, color, glow);
+  };
+
+  // foundation
+  addHB(0, 0.5, 0, w + 0.4, 1.0, d + 0.4, data.stone);
+
+  // walls
+  addHB(0, 2.5, d / 2 - 0.5, w, 3.0, 1.0, data.wall);
+  addHB(0, 2.5, -d / 2 + 0.5, w, 3.0, 1.0, data.wall);
+  addHB(-w / 2 + 0.5, 2.5, 0, 1.0, 3.0, d - 2, data.wall);
+  addHB(w / 2 - 0.5, 2.5, 0, 1.0, 3.0, d - 2, data.wall);
+
+  // timber frame
+  for (let i = -1; i <= 1; i++) {
+    const lx = i * (w / 2 - 0.5) * 0.5;
+    addHB(lx, 2.5, -d / 2 - 0.05, 0.35, 3.0, 0.35, data.trim);
+    addHB(lx, 2.5, d / 2 + 0.05, 0.35, 3.0, 0.35, data.trim);
+  }
+
+  addHB(0, 1.2, -d / 2 - 0.05, w, 0.3, 0.3, data.trim);
+  addHB(0, 3.8, -d / 2 - 0.05, w, 0.3, 0.3, data.trim);
+  addHB(0, 1.2, d / 2 + 0.05, w, 0.3, 0.3, data.trim);
+  addHB(0, 3.8, d / 2 + 0.05, w, 0.3, 0.3, data.trim);
+
+  // door
+  addHB(0, 2.0, -d / 2 - 0.08, 1.2, 2.0, 0.2, COLORS.darkWood[0]);
+
+  // windows
+  const winColor = COLORS.glow[0];
+  addHB(-w / 4, 2.5, -d / 2 - 0.08, 0.8, 0.8, 0.2, winColor, true);
+  addHB(w / 4, 2.5, -d / 2 - 0.08, 0.8, 0.8, 0.2, winColor, true);
+  addHB(-w / 2 - 0.08, 2.5, 0, 0.2, 0.8, 0.8, winColor, true);
+  addHB(w / 2 + 0.08, 2.5, 0, 0.2, 0.8, 0.8, winColor, true);
+
+  // stepped roof
+  const wallTop = 4.0;
+  let k = 0;
+  let roofZ = d + 1;
+  while (roofZ > 0.5) {
+    const roofY = wallTop + 0.5 + k * 1.0;
+    addHB(0, roofY, 0, w + 1, 1.0, roofZ, data.roof);
+    k++;
+    roofZ -= 2;
+  }
+
+  // ridge beam
+  const topY = wallTop + 0.5 + Math.max(0, k - 1) * 1.0 + 0.5;
+  addHB(0, topY, 0, w + 1, 0.3, 0.4, data.trim);
+
+  // chimney
+  addHB(w / 2 - 1.0, 3.0, d / 2 - 1.0, 1.0, 5.0, 1.0, data.stone);
+
+  // door lantern
+  addHB(1.2, 2.2, -d / 2 - 0.15, 0.25, 0.25, 0.25, COLORS.glow[1], true);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Village                                                                   */
+/* -------------------------------------------------------------------------- */
+
+function generateVillage() {
+  const houses = [
+    { x: 30, z: -4, rot: 0, w: 5, d: 4, style: 0 },
+    { x: 38, z: -8, rot: 1, w: 6, d: 4, style: 1 },
+    { x: 48, z: -6, rot: 2, w: 5, d: 5, style: 2 },
+    { x: 54, z: 2, rot: 3, w: 6, d: 4, style: 3 },
+    { x: 50, z: 12, rot: 0, w: 5, d: 4, style: 1 },
+    { x: 38, z: 16, rot: 1, w: 6, d: 5, style: 2 },
+    { x: 28, z: 10, rot: 2, w: 5, d: 4, style: 3 },
+    { x: 24, z: 0, rot: 3, w: 5, d: 4, style: 0 },
+    { x: 56, z: 16, rot: 0, w: 5, d: 4, style: 1 },
+    { x: 30, z: 20, rot: 2, w: 6, d: 4, style: 2 },
+    { x: 44, z: 22, rot: 1, w: 5, d: 5, style: 3 },
+    { x: 58, z: 8, rot: 3, w: 5, d: 4, style: 0 }
+  ];
+
+  for (const h of houses) {
+    const gy = terrainHeight(h.x, h.z) - 0.2;
+    addHouse(h.x, h.z, h.rot, h.w, h.d, gy, h.style);
+  }
+
+  // ---- chapel ----
+  const cx = 52;
+  const cz = 10;
+  const gy = terrainHeight(cx, cz) - 0.2;
+
+  // body
+  addBlock(cx, gy + 2.5, cz, 6, 5, 8, pickColor(COLORS.stone, 200));
+  addBlock(cx, gy + 5.5, cz, 7, 1.5, 9, pickColor(COLORS.roof[2], 201));
+
+  // tower
+  addBlock(cx - 2, gy + 6.0, cz - 3, 4, 12, 4, pickColor(COLORS.darkStone, 202));
+  addBlock(cx - 2, gy + 12.5, cz - 3, 5, 1, 5, COLORS.roof[2]);
+  addBlock(cx - 2, gy + 13.5, cz - 3, 3, 1, 3, COLORS.roof[2]);
+  addBlock(cx - 2, gy + 14.5, cz - 3, 1.5, 1.2, 1.5, COLORS.roof[3]);
+
+  // windows
+  for (let i = 0; i < 3; i++) {
+    addBlock(cx + 3.1, gy + 2.0 + i * 1.5, cz, 0.2, 1.0, 0.8, COLORS.glow[0], true);
+  }
+
+  // ---- well ----
+  const wx = 40;
+  const wz = 4;
+  const wy = terrainHeight(wx, wz);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const px = wx + Math.cos(a) * 1.8;
+    const pz = wz + Math.sin(a) * 1.8;
+    addBlock(px, wy + 0.5, pz, 0.7, 1.0, 0.7, pickColor(COLORS.stone, i));
+  }
+  addBlock(wx, wy + 1.0, wz, 2.4, 0.2, 2.4, pickColor(COLORS.water, 300));
+  addBlock(wx, wy + 3.0, wz, 2.8, 0.3, 2.8, pickColor(COLORS.roof[0], 301));
+  addBlock(wx - 1.2, wy + 1.6, wz, 0.3, 2.6, 0.3, COLORS.darkWood[0]);
+  addBlock(wx + 1.2, wy + 1.6, wz, 0.3, 2.6, 0.3, COLORS.darkWood[0]);
+
+  // ---- market stalls ----
+  const stalls = [
+    { x: 34, z: 6, color: 0xb04a3a },
+    { x: 46, z: 6, color: 0x3a5a8a }
+  ];
+  for (const s of stalls) {
+    const sy = terrainHeight(s.x, s.z);
+    // posts
+    for (const [dx, dz] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) {
+      addBlock(s.x + dx, sy + 1.2, s.z + dz, 0.25, 2.4, 0.25, COLORS.darkWood[1]);
+    }
+    // table
+    addBlock(s.x, sy + 1.0, s.z, 2.6, 0.3, 2.6, pickColor(COLORS.wood, s.x));
+    // awning
+    addBlock(s.x, sy + 2.6, s.z, 3.2, 0.3, 3.2, s.color);
+    // crates
+    addBlock(s.x - 0.8, sy + 0.6, s.z + 0.8, 0.6, 0.6, 0.6, pickColor(COLORS.wood, 400));
+    addBlock(s.x + 0.8, sy + 0.6, s.z - 0.8, 0.6, 0.6, 0.6, pickColor(COLORS.wood, 401));
+
+    // lantern
+    addBlock(s.x, sy + 2.2, s.z + 1.4, 0.25, 0.25, 0.25, COLORS.glow[0], true);
+  }
+
+  // ---- fences ----
+  for (let i = 0; i < 10; i++) {
+    const x = 24 + i * 3;
+    const z = 18 + Math.sin(i * 0.7) * 1.5;
+    const fy = terrainHeight(x, z);
+    addBlock(x, fy + 0.7, z, 0.2, 1.4, 0.2, COLORS.darkWood[0]);
+    if (i < 9) {
+      addBlock(x + 1.5, fy + 1.0, z, 3.0, 0.15, 0.15, COLORS.wood[0]);
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Trees, bushes, rocks                                                      */
+/* -------------------------------------------------------------------------- */
+
+const treePositions = [];
+
+function addTree(x, z, type, seed) {
+  const h = terrainHeight(x, z);
+  if (h < 0.5) return;
+
+  if (type === 'pine') {
+    addBlock(x, h + 1.5, z, 0.8, 3.0, 0.8, pickColor(COLORS.wood, seed));
+    let y = h + 3.0;
+    let size = 3.2;
+    for (let layer = 0; layer < 4; layer++) {
+      addBlock(
+        x,
+        y,
+        z,
+        size,
+        0.9,
+        size,
+        pickColor(COLORS.pine, seed + layer * 3.1)
+      );
+      y += 1.0;
+      size -= 0.65;
+    }
+    addBlock(x, y, z, 0.8, 1.2, 0.8, pickColor(COLORS.pine, seed + 20));
+  } else {
+    addBlock(x, h + 1.5, z, 0.8, 3.0, 0.8, pickColor(COLORS.wood, seed));
+    const leafColor = pickColor(COLORS.leaf, seed);
+    for (let i = 0; i < 9; i++) {
+      const dx = (rand(seed + i * 3.1) - 0.5) * 2.6;
+      const dy = (rand(seed + i * 3.1 + 1.1) - 0.5) * 1.8;
+      const dz = (rand(seed + i * 3.1 + 2.2) - 0.5) * 2.6;
+      const s = 0.7 + rand(seed + i * 3.1 + 3.3) * 0.9;
+      addBlock(
+        x + dx,
+        h + 3.4 + dy,
+        z + dz,
+        s,
+        s,
+        s,
+        leafColor
+      );
+    }
+    addBlock(x, h + 4.6, z, 1.2, 1.2, 1.2, leafColor);
+  }
+
+  treePositions.push({ x, z });
+}
+
+function generateTrees() {
+  let attempts = 0;
+  const target = 120;
+
+  while (treePositions.length < target && attempts < 4000) {
+    attempts++;
+
+    const x = (rand(attempts * 1.37) - 0.5) * (WORLD - 30);
+    const z = (rand(attempts * 2.11 + 5.3) - 0.5) * (WORLD - 30);
+
+    const distRiver = Math.abs(x - riverCenterX(z));
+    const hw = riverHalfWidth(z);
+    if (distRiver < hw + 4.5) continue;
+
+    const dCastle = Math.hypot(x - CASTLE_X, z - CASTLE_Z);
+    if (dCastle < 24) continue;
+
+    const dVillage = Math.hypot(x - VILLAGE_X, z - VILLAGE_Z);
+    if (dVillage < 13) continue;
+
+    if (Math.hypot(x - (-32), z - BRIDGE_Z) < 10) continue;
+
+    let tooClose = false;
+    for (const t of treePositions) {
+      if (Math.hypot(x - t.x, z - t.z) < 4.0) {
+        tooClose = true;
+        break;
+      }
+    }
+    if (tooClose) continue;
+
+    const type = rand(attempts * 4.7) > 0.45 ? 'pine' : 'broadleaf';
+    addTree(x, z, type, attempts * 3.7);
+  }
+
+  // bushes
+  for (let i = 0; i < 80; i++) {
+    const x = (rand(i * 2.3 + 11) - 0.5) * (WORLD - 40);
+    const z = (rand(i * 3.7 + 7) - 0.5) * (WORLD - 40);
+    const distRiver = Math.abs(x - riverCenterX(z));
+    const hw = riverHalfWidth(z);
+    if (distRiver < hw + 3) continue;
+    if (Math.hypot(x - CASTLE_X, z - CASTLE_Z) < 18) continue;
+    if (Math.hypot(x - VILLAGE_X, z - VILLAGE_Z) < 10) continue;
+
+    const h = terrainHeight(x, z);
+    if (h < 0.5) continue;
+    const leafColor = pickColor(COLORS.leaf, i * 5.1);
+    for (let j = 0; j < 4; j++) {
+      addBlock(
+        x + (rand(i * 7.1 + j) - 0.5) * 1.8,
+        h + 0.4 + rand(i * 2.3 + j * 3.1) * 0.5,
+        z + (rand(i * 4.3 + j) - 0.5) * 1.8,
+        0.7,
+        0.7,
+        0.7,
+        leafColor
+      );
+    }
+  }
+
+  // rocks
+  for (let i = 0; i < 50; i++) {
+    const x = (rand(i * 3.1 + 13) - 0.5) * (WORLD - 50);
+    const z = (rand(i * 5.7 + 17) - 0.5) * (WORLD - 50);
+    const distRiver = Math.abs(x - riverCenterX(z));
+    const hw = riverHalfWidth(z);
+    if (distRiver < hw + 2) continue;
+
+    const h = terrainHeight(x, z);
+    if (h < 0.5) continue;
+    addBlock(
+      x,
+      h + 0.3,
+      z,
+      1.0 + rand(i * 2.1) * 1.2,
+      0.6 + rand(i * 3.3) * 0.7,
+      1.0 + rand(i * 4.7) * 1.2,
+      pickColor(COLORS.stone, i)
+    );
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Paths                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function generatePaths() {
+  // Path from bridge east end to village
+  const ax = -8;
+  const az = BRIDGE_Z;
+  const bx = VILLAGE_X;
+  const bz = VILLAGE_Z;
+
+  for (let i = 0; i <= 50; i++) {
+    const t = i / 50;
+    const x =
+      THREE.MathUtils.lerp(ax, bx, t) +
+      2.0 * Math.sin(t * Math.PI * 2);
+    const z =
+      THREE.MathUtils.lerp(az, bz, t) +
+      1.5 * Math.sin(t * Math.PI * 3);
+
+    const distRiver = Math.abs(x - riverCenterX(z));
+    const hw = riverHalfWidth(z);
+    if (distRiver < hw + 1.5) continue;
+
+    const h = terrainHeight(x, z);
+    addBlock(
+      x,
+      h + 0.12,
+      z,
+      1.2,
+      0.2,
+      1.2,
+      pickColor(COLORS.dirt, i * 2.7)
+    );
+  }
+
+  // Path from bridge east end toward the village edge
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const x = THREE.MathUtils.lerp(-8, 24, t);
+    const z = THREE.MathUtils.lerp(BRIDGE_Z, 2, t);
+    const h = terrainHeight(x, z);
+    addBlock(
+      x,
+      h + 0.12,
+      z,
+      1.1,
+      0.18,
+      1.1,
+      pickColor(COLORS.stone, i * 3.3)
+    );
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Water                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function buildWaterGeometry() {
+  const segments = 160;
+  const across = 8;
+  const zStart = -HALF_WORLD;
+  const zEnd = HALF_WORLD;
+
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  const rowCount = segments + 1;
+  const colCount = across;
+
+  for (let r = 0; r < rowCount; r++) {
+    const t = r / segments;
+    const z = THREE.MathUtils.lerp(zStart, zEnd, t);
+    const center = riverCenterX(z);
+    const hw = riverHalfWidth(z);
+    const width = hw * 2;
+
+    for (let c = 0; c < colCount; c++) {
+      const u = c / (colCount - 1);
+      const x = center + (u - 0.5) * width;
+      positions.push(x, WATER_LEVEL, z);
+      uvs.push(u, t);
+    }
+  }
+
+  for (let r = 0; r < segments; r++) {
+    for (let c = 0; c < colCount - 1; c++) {
+      const a = r * colCount + c;
+      const b = a + 1;
+      const d = (r + 1) * colCount + c;
+      const e = d + 1;
+      indices.push(a, d, b, b, d, e);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const waterGeo = buildWaterGeometry();
+const waterMat = new THREE.MeshPhongMaterial({
+  color: 0x2a7fb8,
+  emissive: 0x0a2a40,
+  specular: 0x88ccff,
+  shininess: 120,
+  transparent: true,
+  opacity: 0.78,
+  side: THREE.DoubleSide,
+  flatShading: true
+});
+const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+waterMesh.receiveShadow = true;
+waterMesh.castShadow = false;
+scene.add(waterMesh);
+
+function animateWater(time) {
+  const pos = waterMesh.geometry.attributes.position;
+  const arr = pos.array;
+
+  for (let i = 0; i < arr.length; i += 3) {
+    const x = arr[i];
+    const z = arr[i + 2];
+    arr[i + 1] =
+      WATER_LEVEL +
+      Math.sin(x * 0.35 + time * 1.6) * 0.08 +
+      Math.sin(z * 0.4 - time * 1.2) * 0.05;
+  }
+
+  pos.needsUpdate = true;
+  waterMesh.geometry.computeVertexNormals();
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Clouds                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function generateClouds() {
+  const cloudCenters = [
+    [-80, 52, -50],
+    [60, 58, 70],
+    [20, 64, -80],
+    [-20, 48, 40],
+    [90, 60, -20]
+  ];
+
+  for (let c = 0; c < cloudCenters.length; c++) {
+    const [cx, cy, cz] = cloudCenters[c];
+    const count = 6 + Math.floor(rand(c * 3.1) * 5);
+    for (let i = 0; i < count; i++) {
+      const dx = (rand(c * 7.1 + i * 2.3) - 0.5) * 18;
+      const dy = (rand(c * 3.3 + i * 1.7) - 0.5) * 5;
+      const dz = (rand(c * 5.7 + i * 4.1) - 0.5) * 14;
+      const s = 3.5 + rand(c * 9.3 + i * 2.9) * 3.5;
+      addCloudBlock(
+        cx + dx,
+        cy + dy,
+        cz + dz,
+        s,
+        s * 0.55,
+        s,
+        rand(c + i * 3.1) > 0.3 ? COLORS.cloud : COLORS.cloudShadow
+      );
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Build instanced meshes                                                    */
+/* -------------------------------------------------------------------------- */
+
+function createInstancedMesh(blocks, material, castShadow = true, receiveShadow = true) {
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const mesh = new THREE.InstancedMesh(geometry, material, blocks.length);
+
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    dummy.position.set(b.x, b.y, b.z);
+    dummy.scale.set(b.sx, b.sy, b.sz);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    color.setHex(b.color);
+    mesh.setColorAt(i, color);
+  }
+
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.castShadow = castShadow;
+  mesh.receiveShadow = receiveShadow;
+  mesh.frustumCulled = false;
+
+  return mesh;
+}
+
+const solidMaterial = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  roughness: 0.85,
+  metalness: 0.0
+});
+
+const glowMaterial = new THREE.MeshBasicMaterial({
+  color: 0xffffff,
+  toneMapped: false
+});
+
+const cloudMaterial = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  roughness: 1.0,
+  metalness: 0.0,
+  transparent: true,
+  opacity: 0.92
+});
+
+/* -------------------------------------------------------------------------- */
+/*  Generate everything                                                       */
+/* -------------------------------------------------------------------------- */
+
+generateTerrain();
+generateBridge();
+generateCastle();
+generateVillage();
+generateTrees();
+generatePaths();
+generateClouds();
+
+const solidMesh = createInstancedMesh(solidBlocks, solidMaterial, true, true);
+const glowMesh = createInstancedMesh(glowBlocks, glowMaterial, false, false);
+const cloudMesh = createInstancedMesh(cloudBlocks, cloudMaterial, false, false);
+
+scene.add(solidMesh);
+scene.add(glowMesh);
+scene.add(cloudMesh);
+
+/* -------------------------------------------------------------------------- */
+/*  Crystal light                                                             */
+/* -------------------------------------------------------------------------- */
+
+const crystalLight = new THREE.PointLight(0x66ccff, 1.2, 30, 2);
+crystalLight.position.set(CASTLE_X - 3, CASTLE_GROUND + 28.6, CASTLE_Z - 3);
+scene.add(crystalLight);
+
+/* -------------------------------------------------------------------------- */
+/*  Animation                                                                 */
+/* -------------------------------------------------------------------------- */
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const time = clock.getElapsedTime();
+  animateWater(time);
+
+  crystalLight.intensity = 1.0 + Math.sin(time * 2.0) * 0.35;
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+/* -------------------------------------------------------------------------- */
+/*  Resize                                                                    */
+/* -------------------------------------------------------------------------- */
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

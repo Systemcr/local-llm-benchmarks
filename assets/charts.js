@@ -22,6 +22,7 @@ export const COLORS = {
 export function seriesColor(item) {
   const rt = (item.runtime || "").toLowerCase();
   const fam = (item.family || "").toLowerCase();
+  if (rt.includes("nemochonk") || fam === "nemochonk") return "#fb923c";
   if (rt.includes("unsloth")) return "#facc15";
   if (rt.includes("glimmer-turbo")) return COLORS.turbo;
   if (rt.includes("glimmer-forge")) return "#f472b6";
@@ -71,13 +72,15 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     "RTX 3090 · Muse (llama-server)": { color: COLORS.muse, data: [] },
     "RTX 3090 · Muse (glimmer-turbo)": { color: COLORS.turbo, data: [] },
     "RTX 3090 · Muse (glimmer-forge)": { color: "#f472b6", data: [] },
-    "RTX 3090 · Muse (glimmer-turbo Unsloth)": { color: "#facc15", data: [] }
+    "RTX 3090 · Muse (glimmer-turbo Unsloth)": { color: "#facc15", data: [] },
+    "RTX 3090 · NemoChonk-95B Strata": { color: "#fb923c", data: [] }
   };
 
   for (const c of champions) {
     const rt = (c.runtime || "").toLowerCase();
     let bucket = "RTX 5090 · Qwen4 / Qwen3.8";
-    if (rt.includes("unsloth")) bucket = "RTX 3090 · Muse (glimmer-turbo Unsloth)";
+    if (rt.includes("nemochonk") || (c.family || "").toLowerCase() === "nemochonk") bucket = "RTX 3090 · NemoChonk-95B Strata";
+    else if (rt.includes("unsloth")) bucket = "RTX 3090 · Muse (glimmer-turbo Unsloth)";
     else if (rt.includes("glimmer-turbo")) bucket = "RTX 3090 · Muse (glimmer-turbo)";
     else if (rt.includes("glimmer-forge")) bucket = "RTX 3090 · Muse (glimmer-forge)";
     else if (c.hw === "RTX 3090" && rt.includes("strata")) bucket = "RTX 3090 · Qwen4 Strata";
@@ -560,7 +563,15 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
   if (suite === "voxel" || suite === "thoroughbench") {
     const efforts = ["low", "medium", "high", "xhigh"];
     const runtimes = [...new Set(items.map(i => i.runtime))];
-    const rtColor = rt => rt.toLowerCase().includes("turbo") ? COLORS.turbo : COLORS.muse;
+    const rtColor = rt => {
+      const l = (rt || "").toLowerCase();
+      if (l.includes("nemochonk")) return "#fb923c";
+      if (l.includes("unsloth")) return "#facc15";
+      if (l.includes("forge")) return "#f472b6";
+      if (l.includes("turbo")) return COLORS.turbo;
+      if (l.includes("strata")) return COLORS.strata;
+      return COLORS.muse;
+    };
 
     const buildBar = (field, yLabel) => ({
       type: "bar",
@@ -611,6 +622,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
   const validItems = items.filter(i => i.valid_html && i.effort !== "on (no levels)");
   const models = [...new Set(validItems.map(i => i.model))].filter(m => !m.includes("Qwen3.8") && !m.includes("Q6_K_XL"));
   const palette = {
+    "NemoChonk-Nano-95B-A7B Compact": "#fb923c",
     "Muse-Glimmer-1.5-30B (glimmer-turbo)": COLORS.turbo,
     "Muse-Glimmer-1.5-30B (glimmer-forge)": "#f472b6",
     "Muse-Glimmer-1.5-30B": COLORS.muse,
