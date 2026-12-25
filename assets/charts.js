@@ -22,6 +22,7 @@ export const COLORS = {
 export function seriesColor(item) {
   const rt = (item.runtime || "").toLowerCase();
   const fam = (item.family || "").toLowerCase();
+  if (rt.includes("unsloth")) return "#facc15";
   if (rt.includes("glimmer-turbo")) return COLORS.turbo;
   if (rt.includes("glimmer-forge")) return "#f472b6";
   if (item.hw === "RTX 3090" && (rt.includes("strata") || fam === "qwen4")) return COLORS.strata;
@@ -69,13 +70,15 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     "RTX 3090 · Qwen4 Strata": { color: COLORS.strata, data: [] },
     "RTX 3090 · Muse (llama-server)": { color: COLORS.muse, data: [] },
     "RTX 3090 · Muse (glimmer-turbo)": { color: COLORS.turbo, data: [] },
-    "RTX 3090 · Muse (glimmer-forge)": { color: "#f472b6", data: [] }
+    "RTX 3090 · Muse (glimmer-forge)": { color: "#f472b6", data: [] },
+    "RTX 3090 · Muse (glimmer-turbo Unsloth)": { color: "#facc15", data: [] }
   };
 
   for (const c of champions) {
     const rt = (c.runtime || "").toLowerCase();
     let bucket = "RTX 5090 · Qwen4 / Qwen3.8";
-    if (rt.includes("glimmer-turbo")) bucket = "RTX 3090 · Muse (glimmer-turbo)";
+    if (rt.includes("unsloth")) bucket = "RTX 3090 · Muse (glimmer-turbo Unsloth)";
+    else if (rt.includes("glimmer-turbo")) bucket = "RTX 3090 · Muse (glimmer-turbo)";
     else if (rt.includes("glimmer-forge")) bucket = "RTX 3090 · Muse (glimmer-forge)";
     else if (c.hw === "RTX 3090" && rt.includes("strata")) bucket = "RTX 3090 · Qwen4 Strata";
     else if (c.hw === "RTX 3090") bucket = "RTX 3090 · Muse (llama-server)";
