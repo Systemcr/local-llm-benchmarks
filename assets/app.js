@@ -142,16 +142,16 @@ function renderOverview() {
     <div class="kpi-grid">
       <div class="kpi-card" style="--accent-bar: var(--c-turbo)">
         <div class="kpi-label">Fastest Agentic Pipeline</div>
-        <div class="kpi-value">3.99 min</div>
-        <div class="kpi-sub">Muse-Glimmer-1.5-30B · glimmer-turbo b68</div>
-        <div class="kpi-meta">${hwPill("RTX 3090")} <span class="pill pill-turbo">1M ctx · 0 retries</span></div>
+        <div class="kpi-value">3.84 min</div>
+        <div class="kpi-sub">Muse-Glimmer-1.5-30B · glimmer-turbo 12-25 INT4</div>
+        <div class="kpi-meta">${hwPill("RTX 3090")} <span class="pill pill-turbo">1M ctx · 0 retries · 0 claims</span></div>
       </div>
 
-      <div class="kpi-card" style="--accent-bar: var(--c-muse)">
-        <div class="kpi-label">Zero-Defect Agentic Winner</div>
-        <div class="kpi-value">0 / 0</div>
-        <div class="kpi-sub">0 retries · 0 unsupported claims (6 runs, V+W)</div>
-        <div class="kpi-meta">${hwPill("RTX 3090")} <span class="pill pill-muse">6.70m avg · b13548</span></div>
+      <div class="kpi-card" style="--accent-bar: #fb923c">
+        <div class="kpi-label">95B MoE on 24GB + DDR4</div>
+        <div class="kpi-value">111.1 t/s</div>
+        <div class="kpi-sub">NemoChonk-Nano-95B-A7B · 7,616 t/s prefill</div>
+        <div class="kpi-meta">${hwPill("RTX 3090")} <span class="pill" style="background:rgba(251,146,60,0.18);border:1px solid #fb923c;color:#fed7aa">256K · 0 claims · 12/12 3D</span></div>
       </div>
 
       <div class="kpi-card" style="--accent-bar: var(--c-strata)">
@@ -189,39 +189,79 @@ function renderOverview() {
         <div class="finding-num">Finding 01 · Token Efficiency Dominates Latency</div>
         <h3>Raw tok/s misleads in multi-turn agentic workloads</h3>
         <p>
-          In TradingAgents-Lab, <code>Qwen4 Q4_K_XL</code> on an RTX 5090 decodes at <strong>211.6 t/s</strong> yet takes <strong>8.51 min</strong> because it emits <strong>95.6K tokens</strong> per run.
-          <code>Muse-Glimmer-1.5-30B</code> on an RTX 3090 decodes at <strong>41.5 t/s</strong> yet finishes in <strong>3.99 min</strong> by solving the same task in <strong>21.1K tokens</strong> with <strong>0 format retries</strong>.
+          In TradingAgents-Lab, <code>Qwen4 Q4_K_XL</code> on an RTX 5090 decodes at <strong>211.6 t/s</strong> yet takes <strong>8.51 min</strong> because it emits <strong>95.6K tokens</strong> per run,
+          and <code>NemoChonk-Nano-95B-A7B Compact</code> on an RTX 3090 decodes at <strong>111.1 t/s</strong> yet takes <strong>12.37 min</strong> because <strong>71.8%</strong> (<strong>50.7K</strong> of <strong>70.6K</strong>) are internal reasoning tokens.
+          Meanwhile, <code>Muse-Glimmer-1.5-30B</code> on <code>glimmer-turbo 12-25 INT4</code> decodes at <strong>39.6–40.8 t/s</strong> yet finishes in <strong>3.84–4.08 min</strong> by solving the task in <strong>20.4K–20.8K tokens</strong> with <strong>0 retries &amp; 0 claims</strong> (Batches <code>AA+AB</code>).
         </p>
         <a class="finding-link" href="#agentic">Explore Agentic Pipeline Showdown →</a>
       </div>
 
       <div class="finding-card">
-        <div class="finding-num">Finding 02 · Runtime Engineering Beats Raw Hardware</div>
-        <h3>An optimized RTX 3090 outruns stock RTX 5090 builds</h3>
+        <div class="finding-num">Finding 02 · Decode vs. Prefill Tradeoff (glimmer-turbo vs. glimmer-forge)</div>
+        <h3>+81.7% faster decode still lost wall time when prefill dropped 45%</h3>
         <p>
-          Both <code>glimmer-turbo</code> (up to <strong>+110.5%</strong> decode speedup on Voxel Castle, <strong>3.99m</strong> on TradingAgents) and <code>Strata Q4_K_S</code> (<strong>230.4 t/s</strong>, <strong>7.58m</strong>)
-          demonstrate that custom 24 GB runtimes and prompt discipline (<code>Option A 417c</code>) outweigh raw VRAM bandwidth on consumer GPUs.
+          On the identical official Meta <code>INT4-Q4_K</code> GGUF at 1M context on RTX 3090, <code>glimmer-forge v0.1.1</code> (Rust/CUDA, Batch <code>Y</code>) lifted multi-turn TradingAgents decode to <strong>75.4 t/s</strong> vs. <strong>41.5 t/s</strong> on <code>glimmer-turbo-win b68</code> (<strong>+81.7%</strong>) and led <code>high</code>-effort 3D code-gen by <strong>+14.6% to +15.6%</strong>.
+          Yet <code>glimmer-turbo-win</code> won end-to-end wall time (<strong>3.84–4.08m</strong> vs. <strong>5.16m</strong>) because 38–40-call agentic loops process <strong>310K–460K cumulative prompt tokens</strong> per ticker, making Turbo's <strong>~1.9× faster prefill</strong> (<strong>4,080 t/s</strong> vs. <strong>2,154 t/s</strong>) and conciseness (<strong>20.4K</strong> vs. <strong>28.2K</strong> tokens) decisive.
+        </p>
+        <a class="finding-link" href="#agentic">Compare glimmer-turbo vs. glimmer-forge →</a>
+      </div>
+
+      <div class="finding-card">
+        <div class="finding-num">Finding 03 · Same-Engine Quantization A/B (Official INT4 vs. Unsloth UD-Q4_K_XL)</div>
+        <h3>Official INT4-Q4_K runs 38% faster end-to-end with matching 0-claim grounding</h3>
+        <p>
+          Tested back-to-back on the exact same <code>glimmer-turbo-win (2026-12-25)</code> binary (1M ctx), Official Meta <code>INT4-Q4_K</code> (Batch <code>AA</code>) outperformed Unsloth <code>UD-Q4_K_XL</code> (Batch <code>Z</code>) by <strong>+17.6% on 3D coding decode</strong> (<strong>234.4</strong> vs. <strong>199.4 t/s</strong> across 12 runs), <strong>+20.2% on prefill</strong> (<strong>4,080</strong> vs. <strong>3,395 t/s</strong>), and <strong>-38.1% on TradingAgents wall time</strong> (<strong>3.84m</strong> vs. <strong>6.21m</strong>).
+          Unsloth emitted <strong>+41.8% more agentic tokens</strong> (<strong>28.9K</strong> vs. <strong>20.4K</strong>) on the identical engine—proving quantization alone shifts multi-turn verbosity—while both achieved <strong>0 unsupported claims / 0 retries</strong> (and Unsloth went <strong>12/12</strong> valid 3D HTML vs. <strong>11/12</strong>).
+        </p>
+        <a class="finding-link" href="#agentic">Inspect Quantization A/B Batches Z &amp; AA →</a>
+      </div>
+
+      <div class="finding-card">
+        <div class="finding-num">Finding 04 · Breaking the 24 GB Wall: 95B MoE via Expert Tiering + DMTP5</div>
+        <h3>NemoChonk-Nano-95B-A7B sustains 111–135 t/s across 24 GB VRAM + PCIe 3.0 DDR4</h3>
+        <p>
+          Running a <strong>95.2B total / 6.7B active</strong> MoE (<code>NemoChonk-Nano-95B-A7B Compact</code>, 256K ctx) on a 24 GB RTX 3090 + Ryzen 5 5600G (<strong>PCIe 3.0 x16</strong>, dual-channel DDR4) avoids the typical ~15–25 t/s offload wall via <code>Strata ncx-serve-0</code> <strong>hot-expert GDDR6X tiering</strong> and <strong>5-token DMTP5 drafting</strong> (<strong>55–62% draft acceptance</strong>).
+          It sustained <strong>111.1 t/s</strong> decode and <strong>7,616 t/s</strong> avg prefill (<strong>8,956 t/s</strong> peak on <code>NVDA</code>) with <strong>0 unsupported claims</strong> across <strong>256 tool calls</strong> (Batch <code>AC</code>), plus <strong>12/12 valid 3D HTMLs</strong> at <strong>124.6–135.0 t/s</strong> (up to <strong>1,238 lines</strong> on Voxel Castle <code>xhigh</code>).
+        </p>
+        <a class="finding-link" href="#arena3d">Explore NemoChonk 3D Code-Gen &amp; Arena →</a>
+      </div>
+
+      <div class="finding-card">
+        <div class="finding-num">Finding 05 · Custom 24 GB Runtimes Outrun Stock 32 GB Setups</div>
+        <h3>Kernel fusion &amp; split SWA/global KV pools unlock 1M context on RTX 3090</h3>
+        <p>
+          Domain-tuned runtimes dramatically reshape hardware tiers: <code>glimmer-turbo-win</code> combines fused <code>sm_86</code> INT4 kernels, DFlash-2 speculative decoding, and separated SWA (<code>q8_0</code>) + global (<code>q4_1</code>) KV pools to fit a <strong>1,048,576-token context</strong> inside 24 GB VRAM while lifting 3D coding decode <strong>~1.9×</strong> over stock <code>llama-server</code> (<strong>~235–239 t/s</strong> vs. <strong>~126 t/s</strong>, peaking at <strong>343.9 t/s</strong>).
+          Similarly, <code>Strata 0.1.77</code> runs <code>Qwen4-35B-A3B Q4_K_S</code> on RTX 3090 at <strong>230.4 t/s</strong> and <strong>7.58m</strong> (Batch <code>T</code>), beating most 32 GB RTX 5090 <code>llama.cpp</code> runs.
         </p>
         <a class="finding-link" href="#scaling">See MTP, Strata &amp; Muse Ablations →</a>
       </div>
 
       <div class="finding-card">
-        <div class="finding-num">Finding 03 · Speculative Decoding Scales Linearly</div>
-        <h3>MTP n=2 delivers +28.6% sustained decode on RTX 5090</h3>
+        <div class="finding-num">Finding 06 · Lossless Speculative Decoding Across Three Mechanisms</div>
+        <h3>MTP, DFlash-2, and DMTP5 deliver 1.3×–2.0× speedups with exact verification</h3>
         <p>
-          Across 6 controlled Qwen4 quants (<code>Q4_K_S</code> through <code>Q5_K_XL</code>), built-in MTP lifts RTX 5090 decode from
-          <strong>162.1 t/s</strong> (Batch D) → <strong>184.5 t/s</strong> (n=1) → <strong>194.5 t/s</strong> (n=2) → <strong>208.5 t/s</strong> (Dec 7 Official n=2),
-          trimming average wall time from <strong>10.9m → 8.0m</strong>.
+          Target-verified drafting accelerates every model family without sacrificing accuracy: on RTX 5090, built-in <strong>MTP n=2</strong> boosts 6 <code>Qwen4</code> quants from <strong>162.1 t/s</strong> (Batch <code>D</code>) → <strong>184.5 t/s</strong> (<code>n=1</code>) → <strong>194.5 t/s</strong> (<code>n=2</code>) → <strong>208.5 t/s</strong> (Batch <code>H</code> Dec 7 Official, <strong>+28.6%</strong>, trimming wall time <strong>10.9m → 8.0m</strong>).
+          On RTX 3090, <strong>DFlash-2</strong> delivers <strong>1.8×–2.0×</strong> dense 30B coding speedups in <code>glimmer-turbo</code> and <code>glimmer-forge</code>, while <strong>DMTP5</strong> amortizes DDR4 expert reads across 5-token blocks on 95B <code>NemoChonk</code>.
         </p>
         <a class="finding-link" href="#scaling">Inspect Engineering &amp; Scaling Charts →</a>
       </div>
 
       <div class="finding-card">
-        <div class="finding-num">Finding 04 · Methodological Hygiene Matters</div>
-        <h3>Retiring heuristic scores &amp; separating harness artifacts</h3>
+        <div class="finding-num">Finding 07 · Reasoning Effort Scaling &amp; 3D Code-Gen Dynamics (107 Runs)</div>
+        <h3>Effort levels shift engine winners without bloating fixed-prompt code engines</h3>
         <p>
-          Earlier reports mixed a discredited 0–100% keyword/length score (which passed 200/200 random dollar amounts) and lumped harness-induced
-          <code>no portfolio supplied</code> holds with model errors. Every chart here uses objective telemetry and shows individual ticker variance (<code>n=3</code>).
+          Across <strong>107 single-shot Three.js builds</strong> (Horse Frontier <code>51</code>, ThoroughBench <code>28</code>, Voxel Castle <code>28</code>), scaling <code>reasoning_effort</code> (<code>low</code> → <code>xhigh</code>) multiplies Muse-Glimmer token volume <strong>3×–5×</strong> (<code>~6K</code> → <code>~39K</code>) and flips engine rankings: <code>glimmer-turbo</code> dominates <code>low</code> (<strong>298–344 t/s</strong>), whereas <code>glimmer-forge v0.1.1</code> pulls ahead on <code>high</code> (<strong>+14.6% to +15.6%</strong>).
+          Across identical 12-run sweeps, total tokens across <code>llama-server</code> (<code>190.9K</code>), <code>glimmer-turbo</code> (<code>202.4K–208.6K</code>), <code>Unsloth</code> (<code>193.0K</code>), and <code>glimmer-forge</code> (<code>181.3K</code>) stay within <strong>±8%</strong>—while <code>Strata ncx-serve-0</code> currently uses its full ~75% thinking budget (<code>~24.6K</code> / <code>~49.2K</code>) across all 4 effort flags on NemoChonk.
+        </p>
+        <a class="finding-link" href="#arena3d">Launch Interactive 3D Code-Gen Arena →</a>
+      </div>
+
+      <div class="finding-card">
+        <div class="finding-num">Finding 08 · Prompt Discipline &amp; Methodological Hygiene</div>
+        <h3>Option A (417c) grounding, retired heuristic scores &amp; n=3 variance</h3>
+        <p>
+          A compact 417-character system instruction (<code>Option A</code>—enforcing delta-only debate rebuttals and exact dated tool figures expressed as <code>%</code> changes) cut Muse wall time ~15% and achieved <strong>0 unsupported financial claims</strong> across <code>b13548</code> (<code>V/W</code>), <code>glimmer-forge</code> (<code>Y</code>), <code>glimmer-turbo 12-25</code> (<code>Z/AA/AB</code>), <code>Qwen4 Strata</code> (<code>T</code>), and <code>NemoChonk-95B</code> (<code>AC</code>).
+          Legacy 0–100% keyword/length scores were retired after passing 200/200 random dollar amounts, and harness-induced <code>no portfolio supplied</code> holds are strictly separated from true model defects.
         </p>
         <a class="finding-link" href="#archive">Read Methodology &amp; Comparability Matrix →</a>
       </div>
@@ -231,7 +271,7 @@ function renderOverview() {
       <div class="panel-header">
         <div>
           <div class="panel-title">Curated Champions Matrix (Clean <code>reasoning_effort=low</code>, ANT / GOOGL / NVDA)</div>
-          <div class="panel-sub">One verified representative per hardware, runtime, and model family. Click <strong>Agentic Pipeline</strong> to inspect all 166 runs.</div>
+          <div class="panel-sub">One verified representative per hardware, runtime, and model family. Click <strong>Agentic Pipeline</strong> to inspect all ${DATA.meta.counts.runs} runs.</div>
         </div>
       </div>
       <div class="table-wrap">
@@ -354,7 +394,7 @@ function renderAgentic() {
       <div class="panel-header">
         <div>
           <div class="panel-title">Filtered Configuration Breakdown (${groups.length} configs)</div>
-          <div class="panel-sub">Sorted by active metric. Full 166-run raw table (including Batches A, B, C, E) lives in Archive &amp; Methods.</div>
+          <div class="panel-sub">Sorted by active metric. Full ${DATA.meta.counts.runs}-run raw table (including Batches A, B, C, E) lives in Archive &amp; Methods.</div>
         </div>
       </div>
       <div class="table-wrap">
