@@ -62,6 +62,7 @@ function runtimePill(rt) {
   if (low.includes("unsloth")) return `<span class="pill" style="background:rgba(250,204,21,0.18);border:1px solid #facc15;color:#fef08a">${esc(rt)}</span>`;
   if (low.includes("glimmer-turbo")) return `<span class="pill pill-turbo">${esc(rt)}</span>`;
   if (low.includes("glimmer-forge")) return `<span class="pill" style="background:rgba(244,114,182,0.18);border:1px solid #f472b6;color:#fbcfe8">${esc(rt)}</span>`;
+  if (low.includes("nemochonk ultra")) return `<span class="pill" style="background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fecaca">${esc(rt)}</span>`;
   if (low.includes("nemochonk")) return `<span class="pill" style="background:rgba(251,146,60,0.18);border:1px solid #fb923c;color:#fed7aa">${esc(rt)}</span>`;
   if (low.includes("strata")) return `<span class="pill pill-3090">${esc(rt)}</span>`;
   if (low.includes("hermes") || low.includes("b13548") || low.includes("b13494")) return `<span class="pill pill-muse">${esc(rt)}</span>`;
@@ -221,7 +222,7 @@ function renderOverview() {
         <h3>NemoChonk-Nano-95B-A7B sustains 111–135 t/s across 24 GB VRAM + PCIe 3.0 DDR4</h3>
         <p>
           Running a <strong>95.2B total / 6.7B active</strong> MoE (<code>NemoChonk-Nano-95B-A7B Compact</code>, 256K ctx) on a 24 GB RTX 3090 + Ryzen 5 5600G (<strong>PCIe 3.0 x16</strong>, dual-channel DDR4) avoids the typical ~15–25 t/s offload wall via <code>Strata ncx-serve-0</code> <strong>hot-expert GDDR6X tiering</strong> and <strong>5-token DMTP5 drafting</strong> (<strong>55–62% draft acceptance</strong>).
-          It sustained <strong>111.1 t/s</strong> decode and <strong>7,616 t/s</strong> avg prefill (<strong>8,956 t/s</strong> peak on <code>NVDA</code>) with <strong>0 unsupported claims</strong> across <strong>256 tool calls</strong> (Batch <code>AC</code>), plus <strong>12/12 valid 3D HTMLs</strong> at <strong>124.6–135.0 t/s</strong> (up to <strong>1,238 lines</strong> on Voxel Castle <code>xhigh</code>).
+          It sustained <strong>111.1 t/s</strong> decode and <strong>7,616 t/s</strong> avg prefill (<strong>8,956 t/s</strong> peak on <code>NVDA</code>) with <strong>0 unsupported claims</strong> across <strong>256 tool calls</strong> (Batch <code>AC</code>), plus <strong>12/12 valid 3D HTMLs</strong> at <strong>124.6–135.0 t/s</strong> (up to <strong>1,238 lines</strong> on Voxel Castle <code>xhigh</code>). Upgrading to the larger <code>Ultra</code> pack (128K ctx) trades ~39% decode speed (<strong>73.7–82.9 t/s</strong>, <strong>65–70%</strong> DMTP5 accept, <strong>10/12</strong> valid) for higher weight precision across DDR4.
         </p>
         <a class="finding-link" href="#arena3d">Explore NemoChonk 3D Code-Gen &amp; Arena →</a>
       </div>
@@ -247,10 +248,10 @@ function renderOverview() {
       </div>
 
       <div class="finding-card">
-        <div class="finding-num">Finding 07 · Reasoning Effort Scaling &amp; 3D Code-Gen Dynamics (107 Runs)</div>
+        <div class="finding-num">Finding 07 · Reasoning Effort Scaling &amp; 3D Code-Gen Dynamics (119 Runs)</div>
         <h3>Effort levels shift engine winners without bloating fixed-prompt code engines</h3>
         <p>
-          Across <strong>107 single-shot Three.js builds</strong> (Horse Frontier <code>51</code>, ThoroughBench <code>28</code>, Voxel Castle <code>28</code>), scaling <code>reasoning_effort</code> (<code>low</code> → <code>xhigh</code>) multiplies Muse-Glimmer token volume <strong>3×–5×</strong> (<code>~6K</code> → <code>~39K</code>) and flips engine rankings: <code>glimmer-turbo</code> dominates <code>low</code> (<strong>298–344 t/s</strong>), whereas <code>glimmer-forge v0.1.1</code> pulls ahead on <code>high</code> (<strong>+14.6% to +15.6%</strong>).
+          Across <strong>119 single-shot Three.js builds</strong> (Horse Frontier <code>55</code>, ThoroughBench <code>32</code>, Voxel Castle <code>32</code>), scaling <code>reasoning_effort</code> (<code>low</code> → <code>xhigh</code>) multiplies Muse-Glimmer token volume <strong>3×–5×</strong> (<code>~6K</code> → <code>~39K</code>) and flips engine rankings: <code>glimmer-turbo</code> dominates <code>low</code> (<strong>298–344 t/s</strong>), whereas <code>glimmer-forge v0.1.1</code> pulls ahead on <code>high</code> (<strong>+14.6% to +15.6%</strong>).
           Across identical 12-run sweeps, total tokens across <code>llama-server</code> (<code>190.9K</code>), <code>glimmer-turbo</code> (<code>202.4K–208.6K</code>), <code>Unsloth</code> (<code>193.0K</code>), and <code>glimmer-forge</code> (<code>181.3K</code>) stay within <strong>±8%</strong>—while <code>Strata ncx-serve-0</code> currently uses its full ~75% thinking budget (<code>~24.6K</code> / <code>~49.2K</code>) across all 4 effort flags on NemoChonk.
         </p>
         <a class="finding-link" href="#arena3d">Launch Interactive 3D Code-Gen Arena →</a>

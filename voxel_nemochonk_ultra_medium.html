@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxel Fantasy Castle</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #d8ecfa; }
+  canvas { display: block; }
+  #info {
+    position: fixed; left: 14px; bottom: 12px;
+    color: #ffffff; font: 12px/1.5 system-ui, -apple-system, Segoe UI, sans-serif;
+    text-shadow: 0 1px 4px rgba(0,0,0,.65); pointer-events: none; opacity: .85;
+    letter-spacing: .3px;
+  }
+</style>
+</head>
+<body>
+<div id="info">Drag to orbit &middot; Scroll to zoom</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.161.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.161.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   RANDOM / MATH HELPERS
+   ============================================================ */
+let _seed = 20240517;
+function rnd() {
+  _seed = (_seed * 1664525 + 1013904223) >>> 0;
+  return _seed / 4294967296;
+}
+function rndRange(a, b) { return a + rnd() * (b - a); }
+function smoothstep(a, b, x) {
+  let t = (x - a) / (b - a);
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return t * t * (3 - 2 * t);
+}
+function hash3(x, y, z) {
+  let h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791);
+  h = (h ^ (h >>> 13)) >>> 0;
+  h = (h * 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/* ============================================================
+   PALETTE
+   ============================================================ */
+const PAL = {
+  grassA: 0x6fae4a, grassB: 0x7cbb55, grassC: 0x63a043, grassD: 0x86c25e,
+  dirt: 0x8a6a48, dirtD: 0x6d5238, rock: 0x8a8a86, rockD: 0x6f6f6b,
+  sand: 0xd8c58a, sandD: 0xbfae76,
+  stone: 0xa8a49c, stoneD: 0x8b8780, stoneL: 0xc2beb4,
+  wood: 0x8a5a30, woodD: 0x5e3c1e, woodL: 0xa9743f,
+  roofRed: 0xa8382c, roofBlue: 0x3b5f92, roofGreen: 0x3f7a4a, roofBrown: 0x6b4a2a,
+  leafA: 0x3f7f38, leafB: 0x4d9340, leafC: 0x33682e,
+  trunk: 0x5b3a20,
+  banner: 0xc0392b, banner2: 0x2b5fa8, gold: 0xe0b93f,
+  window: 0xffd27a
+};
+
+/* ============================================================
+   VOXEL COLLECTION
+   ============================================================ */
+const voxels = new Map();
+const VKEY = (x, y, z) => ((x + 512) << 20) | ((y + 512) << 10) | (z + 512);
+function setVoxel(x, y, z, c) { voxels.set(VKEY(x, y, z), c); }
+function clearVoxel(x, y, z) { voxels.delete(VKEY(x, y, z)); }
+
+/* ============================================================
+   TERRAIN HEIGHTFIELD
+   ============================================================ */
+const N = 48;              // world spans -N .. N-1 on each axis
+const W = N * 2;
+const heights = new Int16Array(W * W);
+const HIDX = (x, z) => (x + N) + (z + N) * W;
+
+function terrainHeight(x, z) {
+  let h = 6.0
+    + 2.0 * Math.sin(x * 0.13 + 1.7) * Math.cos(z * 0.11)
+    + 1.4 * Math.sin((x - z) * 0.07)
+    + 0.8 * Math.sin(z * 0.21 + x * 0.05);
+
+  // castle plateau (west)
+  const dc = Math.hypot(x + 26, z);
+  if (dc < 16) {
+    const t = smoothstep(16, 12, dc);
+    h = h * (1 - t) + 8 * t;
+  }
+  // village plateau (east)
+  const dv = Math.hypot(x - 26, z + 2);
+  if (dv < 16) {
+    const t = smoothstep(16, 12, dv);
+    h = h * (1 - t) + 6 * t;
+  }
+  // river channel (centre, running along Z)
+  const d = Math.abs(x);
+  if (d < 11) {
+    const t = smoothstep(11, 5, d);
+    h = h * (1 - t) + 2 * t;
+  }
+  return h;
+}
+
+for (let z = -N; z < N; z++) {
+  for (let x = -N; x < N; x++) {
+    heights[HIDX(x, z)] = Math.max(1, Math.floor(terrainHeight(x, z)));
+  }
+}
+
+function groundAt(x, z) {
+  const xi = Math.max(-N, Math.min(N - 1, Math.round(x)));
+  const zi = Math.max(-N, Math.min(N - 1, Math.round(z)));
+  return heights[HIDX(xi, zi)];
+}
+
+/* ---- build terrain voxels (shell only, sealed border) ---- */
+for (let z = -N; z < N; z++) {
+  for (let x = -N; x < N; x++) {
+    const h = heights[HIDX(x, z)];
+    let minN = 1e9;
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let i = 0; i < 4; i++) {
+      const nx = x + nb[i][0], nz = z + nb[i][1];
+      let nh;
+      if (nx < -N || nx >= N || nz < -N || nz >= N) nh = -3;
+      else nh = heights[HIDX(nx, nz)];
+      if (nh < minN) minN = nh;
+    }
+    const yStart = Math.min(minN, h - 1);
+    for (let y = yStart; y <= h - 1; y++) {
+      const isTop = (y === h - 1);
+      let c;
+      if (isTop) {
+        if (h <= 2) {
+          c = (hash3(x, 1, z) > 0.5) ? PAL.sand : PAL.sandD;
+        } else if (h === 3) {
+          c = PAL.sand;
+        } else {
+          const r = hash3(x, 5, z);
+          if (r > 0.80) c = PAL.grassD;
+          else if (r > 0.50) c = PAL.grassB;
+          else if (r > 0.20) c = PAL.grassA;
+          else c = PAL.grassC;
+        }
+      } else {
+        if (h <= 3) {
+          c = PAL.sandD;
+        } else {
+          const r = hash3(x, y, z);
+          if (r > 0.70) c = PAL.rockD;
+          else if (r > 0.35) c = PAL.dirt;
+          else c = PAL.dirtD;
+        }
+      }
+      setVoxel(x, y, z, c);
+    }
+  }
+}
+
+/* ============================================================
+   CASTLE
+   ============================================================ */
+const CX = -26, CZ = 0, HW = 9, GY = 8;
+
+/* --- courtyard paving --- */
+for (let x = CX - HW + 2; x <= CX + HW - 2; x++) {
+  for (let z = CZ - HW + 2; z <= CZ + HW - 2; z++) {
+    setVoxel(x, GY - 1, z, hash3(x, 2, z) > 0.5 ? PAL.stone : PAL.stoneD);
+  }
+}
+
+/* --- perimeter walls (2 thick) --- */
+function inWallRing(x, z) {
+  const m = Math.max(Math.abs(x - CX), Math.abs(z - CZ));
+  return m >= HW - 1 && m <= HW;
+}
+for (let x = CX - HW; x <= CX + HW; x++) {
+  for (let z = CZ - HW; z <= CZ + HW; z++) {
+    if (!inWallRing(x, z)) continue;
+    for (let y = 3; y <= 14; y++) {
+      let c;
+      if (y % 6 === 0) c = PAL.stoneD;
+      else if (y === 14) c = PAL.stoneL;
+      else c = PAL.stone;
+      setVoxel(x, y, z, c);
+    }
+    if (((x + z) & 1) === 0) setVoxel(x, 15, z, PAL.stoneL);
+  }
+}
+
+/* --- gate on the east wall --- */
+for (let x = CX + HW - 1; x <= CX + HW; x++) {
+  for (let z = CZ - 2; z <= CZ + 2; z++) {
+    for (let y = 8; y <= 12; y++) clearVoxel(x, y, z);
+  }
+}
+for (let z = CZ - 2; z <= CZ + 2; z++) {
+  for (let y = 8; y <= 12; y++) {
+    setVoxel(CX + HW - 1, y, z, ((z & 1) === 0) ? PAL.wood : PAL.woodD);
+  }
+}
+// gate flanking pillars
+for (const gz of [CZ - 3, CZ + 3]) {
+  for (let y = 8; y <= 16; y++) {
+    setVoxel(CX + HW, y, gz, PAL.stoneL);
+    setVoxel(CX + HW - 1, y, gz, PAL.stoneL);
+  }
+}
+
+/* --- towers --- */
+function roundTower(tx, tz, r, y0, y1, bodyCol) {
+  for (let x = tx - r; x <= tx + r; x++) {
+    for (let z = tz - r; z <= tz + r; z++) {
+      const dx = x - tx, dz = z - tz;
+      if (dx * dx + dz * dz > r * r + r * 0.5) continue;
+      for (let y = y0; y <= y1; y++) {
+        setVoxel(x, y, z, (y % 6 === 0) ? PAL.stoneD : bodyCol);
+      }
+    }
+  }
+}
+function coneRoof(tx, tz, r, y0, levels, col) {
+  for (let i = 0; i < levels; i++) {
+    const y = y0 + i;
+    const rr = r * (1 - i / levels);
+    if (rr < 0.6) { setVoxel(tx, y, tz, col); continue; }
+    for (let x = Math.floor(tx - rr); x <= Math.ceil(tx + rr); x++) {
+      for (let z = Math.floor(tz - rr); z <= Math.ceil(tz + rr); z++) {
+        const dx = x - tx, dz = z - tz;
+        if (dx * dx + dz * dz > rr * rr + 0.4) continue;
+        setVoxel(x, y, z, col);
+      }
+    }
+  }
+}
+
+const towerSpots = [
+  [CX - HW, CZ - HW], [CX - HW, CZ + HW],
+  [CX + HW, CZ - HW], [CX + HW, CZ + HW]
+];
+for (const [tx, tz] of towerSpots) {
+  roundTower(tx, tz, 3, 3, 18, PAL.stone);
+  coneRoof(tx, tz, 4, 19, 4, PAL.roofRed);
+  // banner
+  for (let y = 15; y <= 20; y++) setVoxel(tx + 4, y, tz, PAL.gold);
+  for (let y = 16; y <= 19; y++) setVoxel(tx + 5, y, tz, PAL.banner);
+}
+
+/* --- central keep --- */
+const K = 4;
+for (let x = CX - K; x <= CX + K; x++) {
+  for (let z = CZ - K; z <= CZ + K; z++) {
+    const edge = (Math.abs(x - CX) === K || Math.abs(z - CZ) === K);
+    for (let y = 3; y <= 17; y++) {
+      let c = PAL.stone;
+      if (y % 5 === 0) c = PAL.stoneD;
+      // windows on the outer faces
+      if (edge && y >= 9 && y <= 15 && ((x + z) & 3) === 0) c = PAL.window;
+      setVoxel(x, y, z, c);
+    }
+    if (edge && (((x + z) & 1) === 0)) setVoxel(x, 18, z, PAL.stoneL);
+  }
+}
+// keep spire
+for (let x = CX - 2; x <= CX + 2; x++) {
+  for (let z = CZ - 2; z <= CZ + 2; z++) {
+    for (let y = 18; y <= 23; y++) {
+      setVoxel(x, y, z, (y % 4 === 0) ? PAL.stoneD : PAL.stone);
+    }
+  }
+}
+coneRoof(CX, CZ, 3, 24, 4, PAL.roofBlue);
+// keep banner
+for (let y = 20; y <= 27; y++) setVoxel(CX, y, CZ + 4, PAL.gold);
+for (let y = 21; y <= 26; y++) setVoxel(CX, y, CZ + 5, PAL.banner2);
+
+/* ============================================================
+   VILLAGE
+   ============================================================ */
+function buildHouse(cx, cz, w, d, h, wallCol, roofCol) {
+  const gy = groundAt(cx, cz);
+  const y0 = gy - 2;
+  const yTop = gy + h - 1;
+
+  for (let x = cx; x < cx + w; x++) {
+    for (let z = cz; z < cz + d; z++) {
+      const edge = (x === cx || x === cx + w - 1 || z === cz || z === cz + d - 1);
+      if (!edge) continue;
+      for (let y = y0; y <= yTop; y++) {
+        setVoxel(x, y, z, (y === gy) ? PAL.woodD : wallCol);
+      }
+    }
+  }
+
+  // gable roof (ridge along Z)
+  const steps = Math.ceil(w / 2);
+  for (let k = 0; k < steps; k++) {
+    const ww = w - 2 * k;
+    if (ww <= 0) break;
+    const y = gy + h + k;
+    const x0 = cx + Math.floor((w - ww) / 2);
+    for (let x = x0; x < x0 + ww; x++) {
+      for (let z = cz; z < cz + d; z++) {
+        setVoxel(x, y, z, roofCol);
+      }
+    }
+  }
+
+  // door
+  const dx0 = cx + Math.floor(w / 2);
+  const dz0 = cz + d - 1;
+  setVoxel(dx0, gy, dz0, PAL.woodD);
+  setVoxel(dx0, gy + 1, dz0, PAL.woodD);
+
+  // windows
+  for (let x = cx + 1; x < cx + w - 1; x += 2) {
+    setVoxel(x, gy + 2, cz, PAL.window);
+    setVoxel(x, gy + 2, cz + d - 1, PAL.window);
+  }
+
+  // chimney
+  const chx = cx + w - 1, chz = cz + d - 1;
+  for (let y = gy + h + 1; y <= gy + h + 3; y++) {
+    setVoxel(chx, y, chz, PAL.stoneD);
+  }
+}
+
+const walls = [0xd9cdb4, 0xe8dcc2, 0xc9b89a, 0xd4c4a8, 0xe0d2b8];
+const roofs = [PAL.roofRed, PAL.roofBlue, PAL.roofBrown, PAL.roofGreen, PAL.roofRed];
+
+const villageHouses = [
+  [26, -2, 6, 5, 4],
+  [34, 3, 5, 5, 3],
+  [18, 4, 5, 6, 4],
+  [32, -7, 6, 4, 3],
+  [20, -9, 4, 4, 3],
+  [27, 7, 5, 5, 4],
+  [17, -1, 4, 5, 3],
+  [36, -2, 5, 5, 4]
+];
+
+for (let i = 0; i < villageHouses.length; i++) {
+  const [hx, hz, hw, hd, hh] = villageHouses[i];
+  buildHouse(hx, hz, hw, hd, hh, walls[i % walls.length], roofs[i % roofs.length]);
+}
+
+/* ============================================================
+   TREES
+   ============================================================ */
+const treeList = [];
+let attempts = 0;
+while (treeList.length < 95 && attempts < 6000) {
+  attempts++;
+  const x = Math.floor(rndRange(-N + 3, N - 3));
+  const z = Math.floor(rndRange(-N + 3, N - 3));
+
+  if (Math.abs(x) < 13) continue;                        // river
+  if (Math.hypot(x + 26, z) < 17) continue;              // castle
+  if (Math.hypot(x - 26, z + 2) < 13) continue;          // village
+  if (Math.abs(x) < 16 && Math.abs(z) < 5) continue;     // bridge
+
+  let ok = true;
+  for (let i = 0; i < treeList.length; i++) {
+    const p = treeList[i];
+    if (Math.hypot(p[0] - x, p[1] - z) < 4) { ok = false; break; }
+  }
+  if (!ok) continue;
+  treeList.push([x, z]);
+}
+
+for (let i = 0; i < treeList.length; i++) {
+  const [x, z] = treeList[i];
+  const gy = groundAt(x, z);
+  const big = rnd() > 0.75;
+  const trunkH = big ? 5 : 3;
+  const r = big ? 3 : 2;
+
+  for (let y = 0; y < trunkH; y++) setVoxel(x, gy + y, z, PAL.trunk);
+
+  const cy = gy + trunkH;
+  const rr = r * r;
+  const inner = (r - 1) * (r - 1);
+  for (let dx = -r; dx <= r; dx++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dz = -r; dz <= r; dz++) {
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > rr + r * 0.4) continue;
+        if (d2 < inner) continue;
+        const h = hash3(x + dx, cy + dy, z + dz);
+        const col = h > 0.66 ? PAL.leafA : h > 0.33 ? PAL.leafB : PAL.leafC;
+        setVoxel(x + dx, cy + dy, z + dz, col);
+      }
+    }
+  }
+}
+
+/* ============================================================
+   BRIDGE
+   ============================================================ */
+const deckY = Math.max(groundAt(-14, 0), groundAt(14, 0));
+const SPAN = 14;
+
+for (let x = -SPAN; x <= SPAN; x++) {
+  const t = Math.abs(x) / SPAN;
+  const arch = Math.round(2 * (1 - t * t));
+  const y = deckY - 1 + arch;
+  for (let z = -1; z <= 1; z++) {
+    setVoxel(x, y, z, (z === 0) ? PAL.wood : PAL.woodL);
+  }
+  for (const zz of [-2, 2]) {
+    setVoxel(x, y + 1, zz, PAL.woodD);
+  }
+}
+
+for (const px of [-7, -3, 3, 7]) {
+  const bed = groundAt(px, 0);
+  if (bed >= 4) continue;
+  const t = Math.abs(px) / SPAN;
+  const arch = Math.round(2 * (1 - t * t));
+  const topY = deckY - 1 + arch;
+  for (let y = bed; y < topY; y++) {
+    for (let z = -1; z <= 1; z++) {
+      setVoxel(px, y, z, PAL.stoneD);
+    }
+  }
+}
+
+/* ============================================================
+   THREE.JS SCENE
+   ============================================================ */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd8ecfa);
+scene.fog = new THREE.Fog(0xcfe4f6, 110, 250);
+
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 3000);
+camera.position.set(78, 62, 92);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(-4, 9, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.492;
+controls.minDistance = 18;
+controls.maxDistance = 240;
+controls.update();
+
+/* ---------------- lights ---------------- */
+const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x4a6b3a, 1.6);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff2d6, 3.0);
+sun.position.set(58, 92, 40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -70;
+sun.shadow.camera.right = 70;
+sun.shadow.camera.top = 70;
+sun.shadow.camera.bottom = -70;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 260;
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.04;
+scene.add(sun);
+scene.add(sun.target);
+sun.target.position.set(-6, 0, 0);
+
+const ambient = new THREE.AmbientLight(0xffffff, 0.45);
+scene.add(ambient);
+
+/* ---------------- sky dome ---------------- */
+const skyGeo = new THREE.SphereGeometry(600, 32, 16);
+const skyMat = new THREE.ShaderMaterial({
+  uniforms: {
+    topColor: { value: new THREE.Color(0x4a8fd4) },
+    bottomColor: { value: new THREE.Color(0xdcf0ff) },
+    offset: { value: 30 },
+    exponent: { value: 0.75 }
+  },
+  vertexShader: `
+    varying vec3 vWorldPosition;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPosition = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 topColor;
+    uniform vec3 bottomColor;
+    uniform float offset;
+    uniform float exponent;
+    varying vec3 vWorldPosition;
+    void main() {
+      float h = normalize(vWorldPosition + vec3(0.0, offset, 0.0)).y;
+      float t = pow(max(h, 0.0), exponent);
+      gl_FragColor = vec4(mix(bottomColor, topColor, t), 1.0);
+    }
+  `,
+  side: THREE.BackSide,
+  depthWrite: false,
+  fog: false
+});
+const sky = new THREE.Mesh(skyGeo, skyMat);
+scene.add(sky);
+
+/* ---------------- distant ground plane ---------------- */
+const groundPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(1200, 1200),
+  new THREE.MeshLambertMaterial({ color: 0x4d6b46 })
+);
+groundPlane.rotation.x = -Math.PI / 2;
+groundPlane.position.y = -3.6;
+groundPlane.receiveShadow = false;
+scene.add(groundPlane);
+
+/* ---------------- build instanced voxels ---------------- */
+const count = voxels.size;
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+const boxMat = new THREE.MeshLambertMaterial();
+const inst = new THREE.InstancedMesh(boxGeo, boxMat, count);
+inst.castShadow = true;
+inst.receiveShadow = true;
+inst.frustumCulled = false;
+
+const dummy = new THREE.Object3D();
+const tmpColor = new THREE.Color();
+let vi = 0;
+for (const [k, c] of voxels) {
+  const x = ((k >> 20) & 1023) - 512;
+  const y = ((k >> 10) & 1023) - 512;
+  const z = (k & 1023) - 512;
+  dummy.position.set(x + 0.5, y + 0.5, z + 0.5);
+  dummy.updateMatrix();
+  inst.setMatrixAt(vi, dummy.matrix);
+  inst.setColorAt(vi, tmpColor.setHex(c));
+  vi++;
+}
+inst.instanceMatrix.needsUpdate = true;
+if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+scene.add(inst);
+
+/* ============================================================
+   WATER
+   ============================================================ */
+const waterGeo = new THREE.PlaneGeometry(24, 96, 20, 40);
+waterGeo.rotateX(-Math.PI / 2);
+const waterBase = new Float32Array(waterGeo.attributes.position.array);
+
+const waterMat = new THREE.MeshStandardMaterial({
+  color: 0x2f7fc4,
+  transparent: true,
+  opacity: 0.78,
+  roughness: 0.18,
+  metalness: 0.05,
+  emissive: 0x0a2440,
+  emissiveIntensity: 0.35
+});
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.position.set(0, 3.5, 0);
+water.receiveShadow = true;
+scene.add(water);
+
+const wPosAttr = waterGeo.attributes.position;
+
+function updateWater(t) {
+  const arr = wPosAttr.array;
+  for (let i = 0; i < wPosAttr.count; i++) {
+    const x = waterBase[i * 3];
+    const z = waterBase[i * 3 + 2];
+    arr[i * 3 + 1] =
+      Math.sin(x * 0.45 + t * 1.8) * 0.10 +
+      Math.cos(z * 0.35 + t * 1.3) * 0.10;
+  }
+  wPosAttr.needsUpdate = true;
+  waterGeo.computeVertexNormals();
+}
+
+/* ============================================================
+   RESIZE + LOOP
+   ============================================================ */
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  updateWater(t);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

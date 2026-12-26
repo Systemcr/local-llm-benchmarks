@@ -22,6 +22,7 @@ export const COLORS = {
 export function seriesColor(item) {
   const rt = (item.runtime || "").toLowerCase();
   const fam = (item.family || "").toLowerCase();
+  if (rt.includes("nemochonk ultra") || (item.model || "").toLowerCase().includes("ultra")) return "#ef4444";
   if (rt.includes("nemochonk") || fam === "nemochonk") return "#fb923c";
   if (rt.includes("unsloth")) return "#facc15";
   if (rt.includes("glimmer-turbo")) return COLORS.turbo;
@@ -565,6 +566,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
     const runtimes = [...new Set(items.map(i => i.runtime))];
     const rtColor = rt => {
       const l = (rt || "").toLowerCase();
+      if (l.includes("nemochonk ultra")) return "#ef4444";
       if (l.includes("nemochonk")) return "#fb923c";
       if (l.includes("unsloth")) return "#facc15";
       if (l.includes("forge")) return "#f472b6";
@@ -622,6 +624,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
   const validItems = items.filter(i => i.valid_html && i.effort !== "on (no levels)");
   const models = [...new Set(validItems.map(i => i.model))].filter(m => !m.includes("Qwen3.8") && !m.includes("Q6_K_XL"));
   const palette = {
+    "NemoChonk-Nano-95B-A7B Ultra": "#ef4444",
     "NemoChonk-Nano-95B-A7B Compact": "#fb923c",
     "Muse-Glimmer-1.5-30B (glimmer-turbo)": COLORS.turbo,
     "Muse-Glimmer-1.5-30B (glimmer-forge)": "#f472b6",

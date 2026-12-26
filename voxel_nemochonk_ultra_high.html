@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Voxel Fantasy Castle</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a8cdf0; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; left: 14px; bottom: 14px;
+    font: 12px/1.5 ui-sans-serif, system-ui, sans-serif;
+    color: #ffffffcc; text-shadow: 0 1px 4px #0009;
+    pointer-events: none; user-select: none; letter-spacing: .02em;
+  }
+</style>
+</head>
+<body>
+<div id="hud">Drag to orbit · Scroll to zoom</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   RANDOM / NOISE HELPERS
+   ============================================================ */
+let _seed = 987654321;
+function rand() { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; }
+function rr(a, b) { return a + (b - a) * rand(); }
+function ri(a, b) { return Math.floor(a + (b - a + 1) * rand()); }
+function pick(a) { return a[Math.floor(rand() * a.length)]; }
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function smoothstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+
+function hash2(x, y) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+function noise2(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi), b = hash2(xi + 1, yi);
+  const c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+function fbm(x, y) {
+  let s = 0, amp = 0.5, f = 1, norm = 0;
+  for (let i = 0; i < 4; i++) { s += amp * noise2(x * f, y * f); norm += amp; f *= 2; amp *= 0.5; }
+  return s / norm;
+}
+
+/* ============================================================
+   WORLD CONSTANTS
+   ============================================================ */
+const HALF = 50;
+const CX = -8, CZ = -12, FLOOR = 16;
+const WATER_Y = 2.6;
+
+function riverX(z) {
+  return 32 + Math.sin(z * 0.06) * 4 + Math.sin(z * 0.17 + 0.8) * 2;
+}
+
+function terrainHeight(x, z) {
+  let h = 5
+        + fbm(x * 0.045 + 11.3, z * 0.045 - 7.1) * 8
+        + fbm(x * 0.13 - 3.7, z * 0.13 + 5.2) * 2.5;
+
+  // castle plateau
+  const dCastle = Math.hypot(x - CX, z - CZ);
+  const tc = smoothstep(30, 20, dCastle);
+  h = h * (1 - tc) + FLOOR * tc;
+
+  // river valley
+  const dr = Math.abs(x - riverX(z));
+  const tr = smoothstep(13, 4.5, dr);
+  h = h * (1 - tr) + 2 * tr;
+
+  return Math.max(1, Math.round(h));
+}
+
+/* ============================================================
+   VOXEL STORAGE
+   ============================================================ */
+const terrainVox = [];
+function addScaled(cx, cy, cz, sx, sy, sz, color) {
+  terrainVox.push({ x: cx, y: cy, z: cz, sx, sy, sz, color });
+}
+
+const structMap = new Map();
+function setBlock(x, y, z, color) {
+  structMap.set(x + '|' + y + '|' + z, {
+    x: x + 0.5, y: y + 0.5, z: z + 0.5, sx: 1, sy: 1, sz: 1, color
+  });
+}
+function setBlockAboveTerrain(x, y, z, color) {
+  if (y >= terrainHeight(x, z)) setBlock(x, y, z, color);
+}
+
+/* ============================================================
+   TERRAIN
+   ============================================================ */
+const GRASS = [0x6fae52, 0x63a049, 0x7cba5d, 0x5b9643, 0x86c46a];
+const DIRT  = [0x8a6a4a, 0x7a5c40, 0x94714f, 0x82633f];
+const BED   = 0x7d6b4a;
+const SAND  = 0xd6c48f;
+
+for (let x = -HALF; x < HALF; x++) {
+  for (let z = -HALF; z < HALF; z++) {
+    const h = terrainHeight(x, z);
+    let topColor;
+    if (h <= 2) topColor = BED;
+    else if (h <= 4) topColor = SAND;
+    else topColor = GRASS[Math.floor(rand() * GRASS.length)];
+
+    // surface block
+    addScaled(x + 0.5, h - 0.5, z + 0.5, 1, 1, 1, topColor);
+
+    // body block
+    if (h > 1) {
+      const bodyColor = (h <= 6) ? SAND : DIRT[Math.floor(rand() * DIRT.length)];
+      addScaled(x + 0.5, (h - 1) / 2, z + 0.5, 1, h - 1, 1, bodyColor);
+    }
+  }
+}
+
+/* ============================================================
+   CASTLE
+   ============================================================ */
+const STONE_A = 0xb0aca2;
+const STONE_B = 0x948f85;
+const STONE_C = 0xc2beb4;
+const STONE_D = 0x6e6a62;
+const ROOF_RED = 0x9c3b34;
+const ROOF_DARK = 0x7a2e28;
+const WOOD_D = 0x4a3320;
+const FLAG_RED = 0xd0392b;
+
+function castleBlock(lx, ly, lz, color) {
+  setBlock(CX + lx, ly, CZ + lz, color);
+}
+
+const CH = 12, WT = 2, WH = 9;
+
+// --- curtain wall ---
+for (let lx = -CH; lx <= CH; lx++) {
+  for (let lz = -CH; lz <= CH; lz++) {
+    const border = Math.abs(lx) >= CH - WT + 1 || Math.abs(lz) >= CH - WT + 1;
+    if (!border) continue;
+    for (let y = FLOOR; y < FLOOR + WH; y++) {
+      const gate = (lz >= CH - WT + 1) && Math.abs(lx) <= 2 && y < FLOOR + 6;
+      if (gate) continue;
+      castleBlock(lx, y, lz, (y % 4 === 0) ? STONE_B : STONE_A);
+    }
+  }
+}
+
+// --- wall crenellations ---
+for (let lx = -CH; lx <= CH; lx++) {
+  for (let lz = -CH; lz <= CH; lz++) {
+    const outer = Math.abs(lx) === CH || Math.abs(lz) === CH;
+    if (!outer) continue;
+    if (((lx + lz) & 1) === 0) castleBlock(lx, FLOOR + WH, lz, STONE_D);
+  }
+}
+
+// --- corner towers ---
+const cornerTowers = [[-11, -11], [11, -11], [-11, 11], [11, 11]];
+for (const [tx, tz] of cornerTowers) {
+  for (let x = tx - 2; x <= tx + 2; x++) {
+    for (let z = tz - 2; z <= tz + 2; z++) {
+      for (let y = FLOOR; y < FLOOR + 16; y++) {
+        castleBlock(x, y, z, (y % 5 === 0) ? STONE_B : STONE_C);
+      }
+    }
+  }
+  for (let x = tx - 2; x <= tx + 2; x++) {
+    for (let z = tz - 2; z <= tz + 2; z++) {
+      const edge = Math.abs(x - tx) === 2 || Math.abs(z - tz) === 2;
+      if (edge && (((x + z) & 1) === 0)) castleBlock(x, FLOOR + 16, z, STONE_D);
+    }
+  }
+}
+
+// --- gate towers ---
+for (const tx of [-5, 5]) {
+  const tz = 12;
+  for (let x = tx - 1; x <= tx + 1; x++) {
+    for (let z = tz - 1; z <= tz + 1; z++) {
+      for (let y = FLOOR; y < FLOOR + 13; y++) {
+        castleBlock(x, y, z, (y % 4 === 0) ? STONE_B : STONE_C);
+      }
+    }
+  }
+  for (let x = tx - 1; x <= tx + 1; x++) {
+    for (let z = tz - 1; z <= tz + 1; z++) {
+      const edge = Math.abs(x - tx) === 1 || Math.abs(z - tz) === 1;
+      if (edge && (((x + z) & 1) === 0)) castleBlock(x, FLOOR + 13, z, STONE_D);
+    }
+  }
+}
+
+// --- courtyard paving ---
+for (let x = -10; x <= 10; x++) {
+  for (let z = -10; z <= 10; z++) {
+    if (Math.abs(x) <= 5 && Math.abs(z) <= 5) continue;
+    castleBlock(x, FLOOR, z, 0x8f8a80);
+  }
+}
+
+// --- keep ---
+const K = 5;
+for (let x = -K; x <= K; x++) {
+  for (let z = -K; z <= K; z++) {
+    for (let y = FLOOR; y < FLOOR + 13; y++) {
+      castleBlock(x, y, z, (y % 5 === 0) ? STONE_B : STONE_A);
+    }
+  }
+}
+for (let x = -K; x <= K; x++) {
+  for (let z = -K; z <= K; z++) {
+    const edge = Math.abs(x) === K || Math.abs(z) === K;
+    if (edge && (((x + z) & 1) === 0)) castleBlock(x, FLOOR + 13, z, STONE_D);
+  }
+}
+
+// --- upper tower ---
+const K2 = 3;
+for (let x = -K2; x <= K2; x++) {
+  for (let z = -K2; z <= K2; z++) {
+    for (let y = FLOOR + 14; y < FLOOR + 20; y++) {
+      castleBlock(x, y, z, (y % 3 === 0) ? STONE_B : STONE_C);
+    }
+  }
+}
+for (let x = -K2; x <= K2; x++) {
+  for (let z = -K2; z <= K2; z++) {
+    const edge = Math.abs(x) === K2 || Math.abs(z) === K2;
+    if (edge && (((x + z) & 1) === 0)) castleBlock(x, FLOOR + 20, z, STONE_D);
+  }
+}
+
+// --- spire ---
+for (let k = 0; k < 3; k++) {
+  const s = 2 - k;
+  for (let x = -s; x <= s; x++) {
+    for (let z = -s; z <= s; z++) {
+      castleBlock(x, FLOOR + 21 + k, z, k < 2 ? ROOF_RED : ROOF_DARK);
+    }
+  }
+}
+
+// --- flag pole + banner ---
+for (let y = FLOOR + 24; y <= FLOOR + 28; y++) castleBlock(0, y, 0, WOOD_D);
+for (let y = FLOOR + 26; y <= FLOOR + 27; y++) {
+  for (let x = 1; x <= 3; x++) castleBlock(x, y, 0, FLAG_RED);
+}
+
+/* ============================================================
+   BRIDGE
+   ============================================================ */
+const bz = 14;
+const bz0 = 11, bz1 = 17;
+const bxc = Math.round(riverX(bz));
+const halfSpan = 14;
+const bx0 = bxc - halfSpan;
+const bx1 = bxc + halfSpan;
+
+const DECK_TOP = 8;
+const DECK_BOTTOM = DECK_TOP - 2;
+
+for (let x = bx0; x <= bx1; x++) {
+  const u = (x - bx0) / (bx1 - bx0);
+  const by = 2 + 4 * Math.sin(Math.PI * u);
+  const yStart = Math.max(DECK_BOTTOM - 4, Math.ceil(by));
+  for (let z = bz0; z <= bz1; z++) {
+    for (let y = yStart; y < DECK_TOP; y++) {
+      let c = (z === bz0 || z === bz1) ? 0x9a948a : 0x8b857b;
+      if ((x & 1) === 0) c = 0xa19b91;
+      setBlockAboveTerrain(x, y, z, c);
+    }
+  }
+}
+
+// parapets
+for (let x = bx0; x <= bx1; x++) {
+  for (const z of [bz0, bz1]) {
+    if (((x - bx0) % 3) !== 0) {
+      setBlockAboveTerrain(x, DECK_TOP, z, 0x9a948a);
+    }
+  }
+}
+
+/* ============================================================
+   VILLAGE
+   ============================================================ */
+const WALL_COLORS = [0xe6d9b8, 0xdccfa8, 0xcdbd95, 0xd6c9a4, 0xc0b294, 0xe8dfc6];
+const ROOF_COLORS = [0xa8463c, 0x8f3a32, 0x6d4a34, 0x4f5f86, 0x7a3f4a, 0x8a5a2a];
+const WIN_COLOR   = 0xfff0b0;
+
+function buildHouse(hx, hz) {
+  const H = terrainHeight(hx, hz);
+  const w = ri(2, 3);
+  const hh = ri(3, 4);
+  const wc = pick(WALL_COLORS);
+  const rc = pick(ROOF_COLORS);
+  const rcDark = new THREE.Color(rc).multiplyScalar(0.78).getHex();
+
+  for (let x = -w; x <= w; x++) {
+    for (let z = -w; z <= w; z++) {
+      const edge = Math.abs(x) === w || Math.abs(z) === w;
+      if (!edge) {
+        setBlock(hx + x, H, hz + z, 0x8a7355);
+        continue;
+      }
+      for (let y = 1; y <= hh; y++) {
+        let c = wc;
+        if (z === w && x === 0 && y <= 2) c = WOOD_D;
+        else if (y >= 2 && ((x === -w || x === w) && z === 0)) c = WIN_COLOR;
+        setBlock(hx + x, H + y, hz + z, c);
+      }
+    }
+  }
+
+  // pyramid roof
+  let level = 0;
+  for (let s = w; s >= 0; s--) {
+    const y = H + hh + 1 + level;
+    for (let x = -s; x <= s; x++) {
+      for (let z = -s; z <= s; z++) {
+        setBlock(hx + x, y, hz + z, ((x + z) & 1) === 0 ? rc : rcDark);
+      }
+    }
+    level++;
+  }
+
+  // chimney
+  for (let y = 1; y <= 4; y++) {
+    setBlock(hx + w - 1, H + hh + 1 + y, hz - w + 1, 0x8a8078);
+  }
+}
+
+const housePositions = [];
+{
+  let guard = 0;
+  while (housePositions.length < 14 && guard < 900) {
+    guard++;
+    const x = ri(-44, 18);
+    const z = ri(10, 44);
+    if (Math.hypot(x - CX, z - CZ) < 33) continue;
+    if (Math.abs(x - riverX(z)) < 15) continue;
+    let ok = true;
+    for (const p of housePositions) {
+      if (Math.hypot(p.x - x, p.z - z) < 11) { ok = false; break; }
+    }
+    if (!ok) continue;
+    const hs = [
+      terrainHeight(x, z), terrainHeight(x + 3, z), terrainHeight(x - 3, z),
+      terrainHeight(x, z + 3), terrainHeight(x, z - 3)
+    ];
+    if (Math.max(...hs) - Math.min(...hs) > 1) continue;
+    housePositions.push({ x, z });
+    buildHouse(x, z);
+  }
+}
+
+/* ============================================================
+   TREES
+   ============================================================ */
+const LEAF_COLORS = [0x4e8c3a, 0x5b9c42, 0x3f7a30, 0x6aab4c, 0x356b2a];
+const TRUNK_COLORS = [0x6b4a2f, 0x5a3f28, 0x7a5638];
+
+function buildTree(tx, tz) {
+  const H = terrainHeight(tx, tz);
+  if (H <= 2) return;
+  const th = ri(3, 6);
+  const trunk = pick(TRUNK_COLORS);
+  for (let y = 0; y < th; y++) setBlock(tx, H + y, tz, trunk);
+
+  const r = rr(1.9, 2.9);
+  const R = Math.ceil(r);
+  const cy = H + th - 1;
+  const col1 = pick(LEAF_COLORS);
+  const col2 = pick(LEAF_COLORS);
+
+  for (let dx = -R; dx <= R; dx++) {
+    for (let dy = -R; dy <= R; dy++) {
+      for (let dz = -R; dz <= R; dz++) {
+        const dd = dx * dx + dy * dy * 1.35 + dz * dz;
+        if (dd <= r * r && rand() > 0.08) {
+          setBlock(tx + dx, cy + dy, tz + dz, ((dx + dz) & 1) === 0 ? col1 : col2);
+        }
+      }
+    }
+  }
+}
+
+const treePositions = [];
+{
+  let placed = 0;
+  for (let i = 0; i < 700 && placed < 85; i++) {
+    const x = ri(-48, 48);
+    const z = ri(-48, 48);
+    if (Math.abs(x - riverX(z)) < 12) continue;
+    if (Math.hypot(x - CX, z - CZ) < 30) continue;
+    let ok = true;
+    for (const p of housePositions) {
+      if (Math.hypot(p.x - x, p.z - z) < 7) { ok = false; break; }
+    }
+    if (!ok) continue;
+    for (const p of treePositions) {
+      if (Math.hypot(p.x - x, p.z - z) < 5) { ok = false; break; }
+    }
+    if (!ok) continue;
+    treePositions.push({ x, z });
+    buildTree(x, z);
+    placed++;
+  }
+}
+
+/* ============================================================
+   ROCKS
+   ============================================================ */
+const ROCK_COLORS = [0x8f8a82, 0x7a756e, 0xa09a92, 0x6f6b64];
+for (let i = 0; i < 40; i++) {
+  const x = ri(-48, 48);
+  const z = ri(-48, 48);
+  if (Math.abs(x - riverX(z)) < 10) continue;
+  if (Math.hypot(x - CX, z - CZ) < 26) continue;
+  const H = terrainHeight(x, z);
+  if (H <= 2) continue;
+  const n = ri(2, 5);
+  for (let k = 0; k < n; k++) {
+    const dx = ri(-1, 1), dz = ri(-1, 1);
+    const s = ri(1, 2);
+    setBlock(x + dx, H + ri(0, s - 1), z + dz, pick(ROCK_COLORS));
+  }
+}
+
+/* ============================================================
+   BUILD INSTANCED MESH
+   ============================================================ */
+const allVox = terrainVox.concat(Array.from(structMap.values()));
+
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+const vCount = boxGeo.attributes.position.count;
+const white = new Float32Array(vCount * 3).fill(1);
+boxGeo.setAttribute('color', new THREE.BufferAttribute(white, 3));
+
+const voxelMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+
+const voxelMesh = new THREE.InstancedMesh(boxGeo, voxelMat, allVox.length);
+voxelMesh.frustumCulled = false;
+voxelMesh.castShadow = true;
+voxelMesh.receiveShadow = true;
+
+const dummy = new THREE.Object3D();
+const tmpColor = new THREE.Color();
+
+for (let i = 0; i < allVox.length; i++) {
+  const v = allVox[i];
+  dummy.position.set(v.x, v.y, v.z);
+  dummy.rotation.set(0, 0, 0);
+  dummy.scale.set(v.sx, v.sy, v.sz);
+  dummy.updateMatrix();
+  voxelMesh.setMatrixAt(i, dummy.matrix);
+  voxelMesh.setColorAt(i, tmpColor.setHex(v.color));
+}
+voxelMesh.instanceMatrix.needsUpdate = true;
+if (voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate = true;
+
+/* ============================================================
+   RENDERER / SCENE / CAMERA
+   ============================================================ */
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xa8cdf0, 130, 320);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 2000);
+camera.position.set(86, 68, 96);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(-5, 12, -6);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 22;
+controls.maxDistance = 300;
+controls.update();
+
+scene.add(voxelMesh);
+
+/* ============================================================
+   SKY DOME
+   ============================================================ */
+{
+  const skyGeo = new THREE.SphereGeometry(600, 32, 20);
+  const pos = skyGeo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const topColor = new THREE.Color(0x2f6fd0);
+  const botColor = new THREE.Color(0xd6ecff);
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) / 600;
+    const t = clamp(y * 1.3 + 0.28, 0, 1);
+    c.copy(botColor).lerp(topColor, t);
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+  skyGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const skyMat = new THREE.MeshBasicMaterial({
+    vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false
+  });
+  const sky = new THREE.Mesh(skyGeo, skyMat);
+  sky.renderOrder = -1;
+  scene.add(sky);
+}
+
+/* ============================================================
+   LIGHTS
+   ============================================================ */
+const hemi = new THREE.HemisphereLight(0xbfe3ff, 0x54703f, 0.9);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff1d0, 2.4);
+sun.position.set(70, 95, 50);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -85;
+sun.shadow.camera.right = 85;
+sun.shadow.camera.top = 85;
+sun.shadow.camera.bottom = -85;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 350;
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.06;
+sun.shadow.camera.updateProjectionMatrix();
+scene.add(sun);
+
+sun.target.position.set(-5, 0, -5);
+scene.add(sun.target);
+
+const fill = new THREE.DirectionalLight(0xa9c8ff, 0.35);
+fill.position.set(-60, 40, -50);
+scene.add(fill);
+
+/* ============================================================
+   WATER
+   ============================================================ */
+const waterUniforms = {
+  uTime:    { value: 0 },
+  uDeep:    { value: new THREE.Color(0x1d5e7a) },
+  uShallow: { value: new THREE.Color(0x4fa8c4) },
+  uSky:     { value: new THREE.Color(0xbfe6ff) },
+  uSun:     { value: new THREE.Vector3(0.6, 0.75, 0.4).normalize() }
+};
+
+const waterGeo = new THREE.PlaneGeometry(HALF * 2, HALF * 2, 150, 150);
+waterGeo.rotateX(-Math.PI / 2);
+
+const waterMat = new THREE.ShaderMaterial({
+  uniforms: waterUniforms,
+  transparent: true,
+  depthWrite: false,
+  vertexShader: /* glsl */`
+    uniform float uTime;
+    varying vec3 vWorld;
+    varying vec3 vNormalW;
+
+    float waveH(vec2 p, float t) {
+      return sin(p.x * 0.30 + t * 1.3) * 0.10
+           + sin(p.y * 0.23 - t * 1.7) * 0.08
+           + sin((p.x + p.y) * 0.47 + t * 2.1) * 0.045;
+    }
+
+    void main() {
+      vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
+      float t = uTime;
+      float e = 0.4;
+      float h0 = waveH(wp.xz, t);
+      float hx = waveH(wp.xz + vec2(e, 0.0), t);
+      float hz = waveH(wp.xz + vec2(0.0, e), t);
+      wp.y += h0;
+      vNormalW = normalize(vec3(-(hx - h0) / e, 1.0, -(hz - h0) / e));
+      vWorld = wp;
+      gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform vec3 uDeep;
+    uniform vec3 uShallow;
+    uniform vec3 uSky;
+    uniform vec3 uSun;
+    uniform float uTime;
+    varying vec3 vWorld;
+    varying vec3 vNormalW;
+
+    void main() {
+      vec3 n = normalize(vNormalW);
+      vec3 viewDir = normalize(cameraPosition - vWorld);
+      float fres = pow(1.0 - clamp(dot(n, viewDir), 0.0, 1.0), 3.0);
+      float diff = clamp(dot(n, normalize(uSun)), 0.0, 1.0);
+      vec3 base = mix(uDeep, uShallow, clamp(diff * 0.9 + 0.15, 0.0, 1.0));
+      vec3 col = mix(base, uSky, fres * 0.65);
+      vec3 hv = normalize(normalize(uSun) + viewDir);
+      float spec = pow(clamp(dot(n, hv), 0.0, 1.0), 90.0);
+      col += spec * 1.1;
+      gl_FragColor = vec4(col, 0.9);
+      #include <colorspace_fragment>
+    }
+  `
+});
+
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.position.y = WATER_Y;
+water.renderOrder = 2;
+scene.add(water);
+
+/* ============================================================
+   RESIZE
+   ============================================================ */
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ============================================================
+   ANIMATION LOOP
+   ============================================================ */
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  waterUniforms.uTime.value = t;
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>

@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Voxel Fantasy Castle</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0b1020; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; left: 12px; bottom: 12px;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #cfe6ff; opacity: 0.7; pointer-events: none;
+    text-shadow: 0 1px 2px #000;
+  }
+</style>
+</head>
+<body>
+<div id="hud">drag to orbit · scroll to zoom · right-drag to pan</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   0. DETERMINISTIC RANDOM & NOISE
+   ============================================================ */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rnd = mulberry32(20240607);
+
+function hash2(x, y, seed) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(seed | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function vnoise(x, y, seed) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi, seed), b = hash2(xi + 1, yi, seed);
+  const c = hash2(xi, yi + 1, seed), d = hash2(xi + 1, yi + 1, seed);
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+function fbm(x, y, seed, oct) {
+  let sum = 0, amp = 0.5, freq = 1, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    sum += vnoise(x * freq, y * freq, seed + i * 131) * amp;
+    norm += amp;
+    amp *= 0.5; freq *= 2;
+  }
+  return sum / norm;
+}
+function smoothstep(e0, e1, x) {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
+/* ============================================================
+   1. RENDERER / SCENE / CAMERA
+   ============================================================ */
+const SIZE = 128;
+const HALF = SIZE / 2;
+const WATER_Y = 8;
+const WATER_SURFACE = WATER_Y + 0.5;
+const CASTLE_X = 0, CASTLE_Z = -36, CASTLE_Y = 30;
+const BRIDGE_X = 0;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fc8ea);
+scene.fog = new THREE.Fog(0x9fc8ea, 135, 275);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 2000);
+camera.position.set(78, 82, 118);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 16, -8);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 25;
+controls.maxDistance = 420;
+controls.update();
+
+/* ============================================================
+   2. LIGHTING
+   ============================================================ */
+const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x4a6b3a, 1.05);
+scene.add(hemi);
+
+const ambient = new THREE.AmbientLight(0xffffff, 0.18);
+scene.add(ambient);
+
+const sunDir = new THREE.Vector3(0.55, 0.78, 0.32).normalize();
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.5);
+sun.position.copy(sunDir).multiplyScalar(180);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -105;
+sun.shadow.camera.right = 105;
+sun.shadow.camera.top = 105;
+sun.shadow.camera.bottom = -105;
+sun.shadow.camera.near = 10;
+sun.shadow.camera.far = 420;
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.55;
+sun.target.position.set(0, 0, -6);
+scene.add(sun);
+scene.add(sun.target);
+
+/* ============================================================
+   3. WORLD DEFINITION
+   ============================================================ */
+const heights = new Float32Array(SIZE * SIZE);
+
+function riverZ(x) {
+  return Math.sin(x * 0.035) * 7 + Math.sin(x * 0.013 + 1.1) * 4;
+}
+
+function terrainHeight(x, z) {
+  let h = 16 + (fbm(x * 0.021, z * 0.021, 5, 4) - 0.5) * 10;
+
+  // castle mound
+  const d = Math.hypot(x - CASTLE_X, z - CASTLE_Z);
+  const k = smoothstep(58, 24, d);
+  if (k > 0) {
+    const target = CASTLE_Y - Math.max(0, d - 24) * 0.7;
+    h = h * (1 - k) + target * k;
+  }
+
+  // river carve
+  const dr = Math.abs(z - riverZ(x));
+  const rk = smoothstep(12, 5, dr);
+  if (rk > 0) h = h * (1 - rk) + 5 * rk;
+
+  return h;
+}
+
+for (let i = 0; i < SIZE; i++) {
+  for (let j = 0; j < SIZE; j++) {
+    const x = i - HALF, z = j - HALF;
+    heights[i * SIZE + j] = Math.round(terrainHeight(x, z));
+  }
+}
+
+/* flatten helper */
+function flattenRect(i0, j0, i1, j1, y) {
+  for (let i = Math.max(1, i0); i <= Math.min(SIZE - 2, i1); i++) {
+    for (let j = Math.max(1, j0); j <= Math.min(SIZE - 2, j1); j++) {
+      heights[i * SIZE + j] = y;
+    }
+  }
+}
+
+/* ---- bridge approaches ---- */
+const bz = riverZ(BRIDGE_X);
+for (let dx = -6; dx <= 6; dx++) {
+  for (let dz = -15; dz <= 15; dz++) {
+    const az = Math.abs(dz);
+    if (az < 9) continue;
+    const i = BRIDGE_X + dx + HALF;
+    const j = bz + dz + HALF;
+    if (i < 1 || i >= SIZE - 1 || j < 1 || j >= SIZE - 1) continue;
+    heights[i * SIZE + j] = 15;
+  }
+}
+
+/* ============================================================
+   4. VOXEL STORAGE
+   ============================================================ */
+const voxels = [];        // [i, y, j, color]
+const voxelMap = new Map(); // key -> index
+
+function vox(x, y, z, color) {
+  const i = Math.round(x) + HALF;
+  const j = Math.round(z) + HALF;
+  y = Math.round(y);
+  if (i < 0 || i >= SIZE || j < 0 || j >= SIZE) return;
+  if (y < 0 || y > 128) return;
+  const key = (i * SIZE + j) * 140 + y;
+  const existing = voxelMap.get(key);
+  if (existing !== undefined) {
+    voxels[existing][3] = color;
+    return;
+  }
+  voxelMap.set(key, voxels.length);
+  voxels.push([i, y, j, color]);
+}
+
+function boxW(x0, y0, z0, x1, y1, z1, color) {
+  const ax = Math.min(x0, x1), bx = Math.max(x0, x1);
+  const ay = Math.min(y0, y1), by = Math.max(y0, y1);
+  const az = Math.min(z0, z1), bz2 = Math.max(z0, z1);
+  for (let x = ax; x <= bx; x++)
+    for (let y = ay; y <= by; y++)
+      for (let z = az; z <= bz2; z++)
+        vox(x, y, z, color);
+}
+
+/* ============================================================
+   5. PALETTES
+   ============================================================ */
+const GRASS = [0x6faa4a, 0x79b850, 0x63a043, 0x83c25c, 0x70b04c];
+const DIRT  = [0x8a6a48, 0x7a5c3e, 0x96754f, 0x84653f];
+const SAND  = [0xc9b98a, 0xd8c89a, 0xb8a878];
+const ROCK  = [0x7a7a76, 0x8a8a86, 0x6e6e6a];
+
+const STONE_A = 0xb8b8ae;
+const STONE_B = 0x9a9a90;
+const STONE_C = 0x7e7e76;
+const ROOF_RED = 0xa83c3c;
+const ROOF_DARK = 0x8a2a2a;
+const WOOD = 0x8a5a34;
+const WOOD_DARK = 0x5a3d26;
+const LEAF = [0x3f7a3a, 0x4a8a42, 0x356b32, 0x54984a, 0x2f6a32];
+
+/* ============================================================
+   6. TERRAIN VOXELS
+   ============================================================ */
+for (let i = 0; i < SIZE; i++) {
+  for (let j = 0; j < SIZE; j++) {
+    const h = heights[i * SIZE + j];
+
+    let minN = h;
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let n = 0; n < 4; n++) {
+      const ni = i + nb[n][0], nj = j + nb[n][1];
+      if (ni < 0 || ni >= SIZE || nj < 0 || nj >= SIZE) continue;
+      minN = Math.min(minN, heights[ni * SIZE + nj]);
+    }
+
+    let bottom = Math.min(h, minN);
+    const border = (i === 0 || i === SIZE - 1 || j === 0 || j === SIZE - 1);
+    if (border) bottom = 0;
+
+    const r = hash2(i, j, 7);
+    for (let y = bottom; y <= h; y++) {
+      let color;
+      if (y === h) {
+        if (h <= WATER_Y) color = SAND[Math.floor(r * 3) % 3];
+        else color = GRASS[Math.floor(r * GRASS.length) % GRASS.length];
+      } else if (y > h - 3) {
+        color = DIRT[Math.floor(r * DIRT.length) % DIRT.length];
+      } else {
+        color = ROCK[Math.floor(r * ROCK.length) % ROCK.length];
+      }
+      vox(i - HALF, y, j - HALF, color);
+    }
+  }
+}
+
+/* ============================================================
+   7. HOUSE PLACEMENT (flatten terrain first)
+   ============================================================ */
+const houses = [];
+const ROOF_COLORS = [0xa8433c, 0x9a4a3a, 0x3a5a9a, 0x4a6a8a, 0x7a5a3a, 0x8a3a5a, 0x4a7a5a, 0x6a4a8a];
+const WALL_COLORS = [0xc9b48a, 0xb8a075, 0xd8c8a0, 0xa89070, 0xc4a882, 0xbda98a];
+
+for (let attempt = 0; attempt < 900 && houses.length < 26; attempt++) {
+  const x = Math.floor((rnd() * 2 - 1) * 50);
+  const z = Math.floor(8 + rnd() * 42);
+
+  if (Math.abs(z - riverZ(x)) < 17) continue;
+  if (Math.hypot(x - CASTLE_X, z - CASTLE_Z) < 48) continue;
+  if (Math.abs(x - BRIDGE_X) < 16 && Math.abs(z - riverZ(x)) < 34) continue;
+
+  let ok = true;
+  for (const h of houses) {
+    if (Math.hypot(x - h.x, z - h.z) < 14) { ok = false; break; }
+  }
+  if (!ok) continue;
+
+  const w = 2 + Math.floor(rnd() * 3);
+  const d = 2 + Math.floor(rnd() * 3);
+
+  const i = x + HALF, j = z + HALF;
+  const gy = heights[i * SIZE + j];
+  if (gy <= WATER_Y + 2) continue;
+
+  flattenRect(i - w - 2, j - d - 2, i + w + 2, j + d + 2, gy);
+
+  houses.push({
+    x, z, w, d, gy,
+    roof: ROOF_COLORS[Math.floor(rnd() * ROOF_COLORS.length)],
+    wall: WALL_COLORS[Math.floor(rnd() * WALL_COLORS.length)]
+  });
+}
+
+/* ============================================================
+   8. CASTLE
+   ============================================================ */
+const G = CASTLE_Y + 1;   // first free y on the plateau
+
+function roundTower(cx, cz, r, h, roofH, roofColor, baseY) {
+  for (let dx = -r; dx <= r; dx++) {
+    for (let dz = -r; dz <= r; dz++) {
+      if (dx * dx + dz * dz > r * r + r * 0.6) continue;
+      for (let y = baseY; y <= baseY + h; y++) {
+        vox(cx + dx, y, cz + dz, ((y - baseY) % 5 === 0) ? STONE_B : STONE_A);
+      }
+      if (roofH === 0 && dx * dx + dz * dz > (r - 1) * (r - 1)) {
+        vox(cx + dx, baseY + h + 1, cz + dz, STONE_A);
+      }
+    }
+  }
+  for (let k = 0; k < roofH; k++) {
+    const rr = Math.max(0, Math.round(r * (1 - (k + 1) / (roofH + 1))));
+    for (let dx = -rr; dx <= rr; dx++) {
+      for (let dz = -rr; dz <= rr; dz++) {
+        if (dx * dx + dz * dz > rr * rr + rr * 0.6) continue;
+        vox(cx + dx, baseY + h + 1 + k, cz + dz, roofColor);
+      }
+    }
+  }
+}
+
+(function buildCastle() {
+  const cx = CASTLE_X, cz = CASTLE_Z, W = 15;
+
+  /* ---- curtain wall ---- */
+  for (let dx = -W; dx <= W; dx++) {
+    for (let dz = -W; dz <= W; dz++) {
+      const ax = Math.abs(dx), az = Math.abs(dz);
+      if (ax < W - 1 && az < W - 1) continue;
+      if (ax === W && az === W) continue;
+      if (dz > 0 && az >= W - 1 && ax <= 8) continue; // gate gap
+      for (let y = G; y <= G + 8; y++) {
+        vox(cx + dx, y, cz + dz, ((y - G) % 4 === 0) ? STONE_B : STONE_A);
+      }
+      if ((dx + dz) % 2 === 0) vox(cx + dx, G + 9, cz + dz, STONE_A);
+    }
+  }
+
+  /* ---- corner towers ---- */
+  const corners = [[-W, -W], [W, -W], [-W, W], [W, W]];
+  for (const c of corners) {
+    roundTower(cx + c[0], cz + c[1], 4, 16, 8, ROOF_RED, G);
+  }
+
+  /* ---- gatehouse ---- */
+  const gz = cz + W;
+  for (let dx = -5; dx <= 5; dx++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      const ax = Math.abs(dx), az = Math.abs(dz);
+      if (ax !== 5 && az !== 2) continue;
+      for (let y = G; y <= G + 14; y++) {
+        if (ax <= 1 && y <= G + 5) continue; // arch tunnel
+        vox(cx + dx, y, gz + dz, ((y - G) % 4 === 0) ? STONE_B : STONE_A);
+      }
+      if ((dx + dz) % 2 === 0) vox(cx + dx, G + 15, gz + dz, STONE_A);
+    }
+  }
+  roundTower(cx - 5, gz, 3, 12, 6, ROOF_RED, G);
+  roundTower(cx + 5, gz, 3, 12, 6, ROOF_RED, G);
+
+  /* ---- keep ---- */
+  const KR = 6;
+  for (let dx = -KR; dx <= KR; dx++) {
+    for (let dz = -KR; dz <= KR; dz++) {
+      for (let y = G; y <= G + 19; y++) {
+        const shell = Math.abs(dx) === KR || Math.abs(dz) === KR || y === G || y === G + 19;
+        if (!shell) continue;
+        vox(cx + dx, y, cz + dz, ((y - G) % 6 === 0) ? STONE_B : STONE_A);
+      }
+      if ((Math.abs(dx) === KR || Math.abs(dz) === KR) && (dx + dz) % 2 === 0) {
+        vox(cx + dx, G + 20, cz + dz, STONE_A);
+      }
+    }
+  }
+
+  /* ---- keep spire ---- */
+  for (let k = 0; k < 12; k++) {
+    const rr = Math.max(0, Math.round(KR * (1 - (k + 1) / 13)));
+    for (let dx = -rr; dx <= rr; dx++) {
+      for (let dz = -rr; dz <= rr; dz++) {
+        if (dx * dx + dz * dz > rr * rr + rr * 0.6) continue;
+        vox(cx + dx, G + 21 + k, cz + dz, k < 3 ? ROOF_DARK : ROOF_RED);
+      }
+    }
+  }
+
+  /* ---- flag ---- */
+  for (let y = G + 33; y <= G + 37; y++) vox(cx, y, cz, WOOD_DARK);
+  for (let dx = 1; dx <= 4; dx++) {
+    for (let dy = 0; dy <= 2; dy++) {
+      vox(cx + dx, G + 36 - dy, cz, 0xc03030);
+    }
+  }
+
+  /* ---- banners on south wall ---- */
+  for (let dx = -12; dx <= 12; dx += 6) {
+    for (let y = G + 4; y <= G + 8; y++) {
+      vox(cx + dx, y, cz + W, 0xa03030);
+    }
+  }
+
+  /* ---- courtyard well ---- */
+  const wx = cx + 8, wz = cz + 6;
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) {
+      if (Math.abs(dx) === 1 || Math.abs(dz) === 1) vox(wx + dx, G, wz + dz, 0x8a8a8a);
+      if (Math.abs(dx) === 1 && Math.abs(dz) === 1) vox(wx + dx, G + 1, wz + dz, 0x8a8a8a);
+    }
+  }
+
+  /* ---- barrels & crates ---- */
+  for (let n = 0; n < 8; n++) {
+    const bx = cx + (rnd() * 22 - 11);
+    const bz2 = cz + (rnd() * 22 - 11);
+    const by = G;
+    if (Math.abs(bx) < 7 && Math.abs(bz2) < 7) continue;
+    boxW(bx, by, bz2, bx + 1, by + 1, bz2 + 1, 0x8a5a34);
+  }
+})();
+
+/* ============================================================
+   9. VILLAGE HOUSES
+   ============================================================ */
+function buildHouse(h) {
+  const { x: cx, z: cz, w, d, gy, roof, wall } = h;
+  const wallH = 4 + Math.floor(rnd() * 3);
+
+  // floor
+  for (let dx = -w; dx <= w; dx++)
+    for (let dz = -d; dz <= d; dz++)
+      vox(cx + dx, gy, cz + dz, 0x9a8a70);
+
+  // walls
+  for (let dx = -w; dx <= w; dx++) {
+    for (let dz = -d; dz <= d; dz++) {
+      const ax = Math.abs(dx), az = Math.abs(dz);
+      if (ax !== w && az !== d) continue;
+      for (let y = 1; y <= wallH; y++) {
+        let color = wall;
+        const isDoor = (dz > 0 && az === d && ax <= 1 && y <= 3);
+        const isWin = !isDoor && y === 2 && ((az === d && ax === 0) || (az !== d && ax === w && dz === 0));
+        if (isDoor) color = 0x4a3020;
+        else if (isWin) color = 0xf0d070;
+        vox(cx + dx, gy + y, cz + dz, color);
+      }
+    }
+  }
+
+  // gable roof
+  const roofY = gy + wallH + 1;
+  for (let k = 0; k <= d; k++) {
+    const zExt = d - k;
+    for (let dx = -w - 1; dx <= w + 1; dx++) {
+      vox(cx + dx, roofY + k, cz + zExt, roof);
+      if (zExt > 0) vox(cx + dx, roofY + k, cz - zExt, roof);
+    }
+  }
+  // gable ends
+  for (let k = 0; k <= d; k++) {
+    const zExt = d - k;
+    for (let dz = -zExt; dz <= zExt; dz++) {
+      vox(cx + w, roofY + k, cz + dz, wall);
+      vox(cx - w, roofY + k, cz + dz, wall);
+    }
+  }
+
+  // chimney
+  const chx = cx + w - 1, chz = cz - d + 1;
+  const chimneyTop = roofY + d + 1;
+  for (let y = gy + wallH + 1; y <= chimneyTop; y++) {
+    vox(chx, y, chz, 0x8a8a8a);
+  }
+}
+
+for (const h of houses) buildHouse(h);
+
+/* ============================================================
+   10. BRIDGE
+   ============================================================ */
+(function buildBridge() {
+  const zc = riverZ(BRIDGE_X);
+  const half = 9;
+  const deckY = 15;
+  const zStart = Math.round(zc - half);
+  const zEnd = Math.round(zc + half);
+
+  for (let z = zStart; z <= zEnd; z++) {
+    const t = (z - zc) / half;
+    const under = 12 - 5 * t * t;
+    const abutment = Math.max(0, (Math.abs(t) - 0.5) / 0.5);
+    const bottom = under - abutment * (under - 4);
+
+    for (let dx = -3; dx <= 3; dx++) {
+      for (let y = Math.round(bottom); y <= deckY - 1; y++) {
+        vox(BRIDGE_X + dx, y, z, ((y % 3) === 0) ? STONE_B : STONE_A);
+      }
+      vox(BRIDGE_X + dx, deckY, z, 0x8a7a62);
+    }
+    vox(BRIDGE_X - 3, deckY + 1, z, STONE_B);
+    vox(BRIDGE_X + 3, deckY + 1, z, STONE_B);
+  }
+})();
+
+/* ============================================================
+   11. TREES, BUSHES, ROCKS
+   ============================================================ */
+function buildTree(cx, cz, groundY, size) {
+  const trunkH = 3 + Math.floor(rnd() * 3);
+  for (let y = 1; y <= trunkH; y++) vox(cx, groundY + y, cz, WOOD_DARK);
+
+  const r = size;
+  const cy = groundY + trunkH;
+  const leafColor = LEAF[Math.floor(rnd() * LEAF.length)];
+
+  for (let dx = -r; dx <= r; dx++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dz = -r; dz <= r; dz++) {
+        const dist = Math.sqrt(dx * dx + dy * dy * 1.25 + dz * dz);
+        if (dist > r) continue;
+        if (rnd() < 0.11) continue;
+        vox(cx + dx, cy + dy, cz + dz, leafColor);
+      }
+    }
+  }
+}
+
+let treeCount = 0;
+for (let attempt = 0; attempt < 1400 && treeCount < 70; attempt++) {
+  const x = Math.floor((rnd() * 2 - 1) * 56);
+  const z = Math.floor((rnd() * 2 - 1) * 56);
+  if (Math.abs(x) > 58 || Math.abs(z) > 58) continue;
+  if (Math.abs(z - riverZ(x)) < 12) continue;
+  if (Math.hypot(x - CASTLE_X, z - CASTLE_Z) < 32) continue;
+  if (Math.abs(x - BRIDGE_X) < 9 && Math.abs(z - riverZ(x)) < 24) continue;
+
+  let ok = true;
+  for (const h of houses) {
+    if (Math.hypot(x - h.x, z - h.z) < Math.max(h.w, h.d) + 5) { ok = false; break; }
+  }
+  if (!ok) continue;
+
+  const i = x + HALF, j = z + HALF;
+  const gy = heights[i * SIZE + j];
+  if (gy <= WATER_Y + 1) continue;
+
+  buildTree(x, z, gy, 2 + Math.floor(rnd() * 3));
+  treeCount++;
+}
+
+/* bushes */
+for (let n = 0; n < 90; n++) {
+  const x = Math.floor((rnd() * 2 - 1) * 56);
+  const z = Math.floor((rnd() * 2 - 1) * 56);
+  if (Math.abs(z - riverZ(x)) < 10) continue;
+  if (Math.hypot(x - CASTLE_X, z - CASTLE_Z) < 28) continue;
+  const i = x + HALF, j = z + HALF;
+  const gy = heights[i * SIZE + j];
+  if (gy <= WATER_Y + 1) continue;
+  const r = 1;
+  for (let dx = -r; dx <= r; dx++)
+    for (let dy = 0; dy <= 1; dy++)
+      for (let dz = -r; dz <= r; dz++) {
+        if (dx * dx + dz * dz + dy * dy > 2.2) continue;
+        if (rnd() < 0.2) continue;
+        vox(x + dx, gy + 1 + dy, z + dz, LEAF[Math.floor(rnd() * LEAF.length)]);
+      }
+}
+
+/* rocks */
+for (let n = 0; n < 55; n++) {
+  const x = Math.floor((rnd() * 2 - 1) * 58);
+  const z = Math.floor((rnd() * 2 - 1) * 58);
+  if (Math.abs(z - riverZ(x)) < 8) continue;
+  if (Math.hypot(x - CASTLE_X, z - CASTLE_Z) < 26) continue;
+  const i = x + HALF, j = z + HALF;
+  const gy = heights[i * SIZE + j];
+  if (gy <= WATER_Y + 1) continue;
+  const s = 1 + Math.floor(rnd() * 2);
+  for (let dx = -s; dx <= s; dx++)
+    for (let dy = 0; dy <= s; dy++)
+      for (let dz = -s; dz <= s; dz++) {
+        if (dx * dx + dy * dy + dz * dz > s * s + 0.4) continue;
+        vox(x + dx, gy + 1 + dy, z + dz, ROCK[Math.floor(rnd() * ROCK.length)]);
+      }
+}
+
+/* ============================================================
+   12. PATHS
+   ============================================================ */
+function paintDisc(x, z, radius, color) {
+  const ci = Math.round(x + HALF), cj = Math.round(z + HALF);
+  for (let di = -radius; di <= radius; di++) {
+    for (let dj = -radius; dj <= radius; dj++) {
+      if (di * di + dj * dj > radius * radius) continue;
+      const i = ci + di, j = cj + dj;
+      if (i < 1 || i >= SIZE - 1 || j < 1 || j >= SIZE - 1) continue;
+      const h = heights[i * SIZE + j];
+      const idx = voxelMap.get((i * SIZE + j) * 140 + h);
+      if (idx !== undefined) voxels[idx][3] = color;
+    }
+  }
+}
+
+function paintLine(x0, z0, x1, z1, radius, color) {
+  const len = Math.hypot(x1 - x0, z1 - z0);
+  const steps = Math.max(1, Math.ceil(len * 2));
+  for (let s = 0; s <= steps; s++) {
+    const t = s / steps;
+    paintDisc(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, radius, color);
+  }
+}
+
+// bridge south approach -> village
+paintLine(BRIDGE_X, bz + 10, BRIDGE_X, 46, 2, 0xa89272);
+paintLine(BRIDGE_X, bz + 10, BRIDGE_X + 18, 40, 2, 0xa89272);
+paintLine(BRIDGE_X, bz + 10, BRIDGE_X - 18, 40, 2, 0xa89272);
+
+// bridge north approach -> castle gate
+paintLine(BRIDGE_X, bz - 10, BRIDGE_X, CASTLE_Z + 21, 2, 0xa89272);
+
+// small ring in the village
+paintDisc(0, 34, 5, 0xa89272);
+
+
+/* ============================================================
+   13. WATER MESH
+   ============================================================ */
+const wPos = [];
+const wIdx = [];
+let vbase = 0;
+
+for (let i = 0; i < SIZE; i++) {
+  for (let j = 0; j < SIZE; j++) {
+    if (heights[i * SIZE + j] > WATER_Y) continue;
+    const x0 = i - HALF - 0.5, x1 = x0 + 1;
+    const z0 = j - HALF - 0.5, z1 = z0 + 1;
+    wPos.push(x0, WATER_SURFACE, z0, x1, WATER_SURFACE, z0, x1, WATER_SURFACE, z1, x0, WATER_SURFACE, z1);
+    wIdx.push(vbase, vbase + 2, vbase + 1, vbase, vbase + 3, vbase + 2);
+    vbase += 4;
+  }
+}
+
+const waterGeo = new THREE.BufferGeometry();
+waterGeo.setAttribute('position', new THREE.Float32BufferAttribute(wPos, 3));
+waterGeo.setIndex(wIdx);
+waterGeo.computeBoundingSphere();
+
+const waterUniforms = {
+  uTime: { value: 0 },
+  uSunDir: { value: sunDir.clone() },
+  uDeep: { value: new THREE.Color(0x1b5470) },
+  uShallow: { value: new THREE.Color(0x3f9dc4) },
+  uSunColor: { value: new THREE.Color(0xfff2c8) }
+};
+
+const waterMat = new THREE.ShaderMaterial({
+  uniforms: waterUniforms,
+  transparent: true,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+  vertexShader: `
+    uniform float uTime;
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    varying float vWave;
+
+    float waveHeight(vec2 p, float t) {
+      return 0.10 * sin(p.x * 0.55 + t * 1.5)
+           + 0.08 * sin(p.y * 0.45 - t * 1.2)
+           + 0.05 * sin((p.x + p.y) * 0.80 + t * 1.9);
+    }
+
+    void main() {
+      vec3 pos = position;
+      float h = waveHeight(pos.xz, uTime);
+      pos.y += h;
+
+      float dx = 0.10 * 0.55 * cos(pos.x * 0.55 + uTime * 1.5)
+               + 0.05 * 0.80 * cos((pos.x + pos.z) * 0.80 + uTime * 1.9);
+      float dz = 0.08 * 0.45 * cos(pos.z * 0.45 - uTime * 1.2)
+               + 0.05 * 0.80 * cos((pos.x + pos.z) * 0.80 + uTime * 1.9);
+
+      vNormal = normalize(vec3(-dx, 1.0, -dz));
+      vWorldPos = pos;
+      vWave = h;
+
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uDeep;
+    uniform vec3 uShallow;
+    uniform vec3 uSunDir;
+    uniform vec3 uSunColor;
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    varying float vWave;
+
+    void main() {
+      vec3 n = normalize(vNormal);
+      vec3 viewDir = normalize(cameraPosition - vWorldPos);
+
+      float fres = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
+      vec3 base = mix(uDeep, uShallow, clamp(vWave * 3.0 + 0.5, 0.0, 1.0));
+      vec3 col = mix(base, vec3(0.85, 0.93, 1.0), fres * 0.45);
+
+      vec3 hv = normalize(uSunDir + viewDir);
+      float spec = pow(max(dot(n, hv), 0.0), 80.0);
+      col += uSunColor * spec * 1.25;
+
+      float diff = max(dot(n, uSunDir), 0.0);
+      col *= 0.68 + 0.32 * diff;
+
+      gl_FragColor = vec4(col, 0.82);
+    }
+  `
+});
+
+const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+waterMesh.renderOrder = 1;
+scene.add(waterMesh);
+
+/* ============================================================
+   14. INSTANCED VOXEL MESH
+   ============================================================ */
+const voxelGeo = new THREE.BoxGeometry(1, 1, 1);
+const voxelMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+
+const voxelMesh = new THREE.InstancedMesh(voxelGeo, voxelMat, voxels.length);
+voxelMesh.castShadow = true;
+voxelMesh.receiveShadow = true;
+
+const dummy = new THREE.Object3D();
+const tmpColor = new THREE.Color();
+
+for (let n = 0; n < voxels.length; n++) {
+  const v = voxels[n];
+  const i = v[0], y = v[1], j = v[2], c = v[3];
+
+  dummy.position.set(i - HALF, y, j - HALF);
+  dummy.updateMatrix();
+  voxelMesh.setMatrixAt(n, dummy.matrix);
+
+  const jitter = hash2(i * 3 + 7, j * 5 + 11, y + 13);
+  tmpColor.setHex(c).multiplyScalar(0.90 + jitter * 0.20);
+  voxelMesh.setColorAt(n, tmpColor);
+}
+
+voxelMesh.instanceMatrix.needsUpdate = true;
+if (voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate = true;
+
+scene.add(voxelMesh);
+
+/* ============================================================
+   15. RESIZE + ANIMATION LOOP
+   ============================================================ */
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  waterUniforms.uTime.value = t;
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>
