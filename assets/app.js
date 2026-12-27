@@ -10,7 +10,7 @@ import {
   renderEffortTaxChart,
   renderLlamaBenchCharts,
   renderArenaCharts
-} from "./charts.js?v=20261227-ah3";
+} from "./charts.js?v=20261227-ai1";
 
 let DATA = null;
 
@@ -37,6 +37,7 @@ const state = {
 
 // Curated champion configurations (1 clean representative per hardware/runtime/model family, reasoning=low, ANT/GOOGL/NVDA)
 const CHAMPION_KEYS = [
+  { batch: "AI", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.8.0 (UD-Q5_K_M)", note: "glimmer-turbo-win 0.8.0 UD-Q5_K_M (256K ctx, 1 slot, 6.24m avg, 119.1 t/s decode, 4,464 t/s prefill, 12/12 valid 3D)" },
   { batch: "AH", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.8.0 (UD-IQ4_XS)", note: "glimmer-turbo-win 0.8.0 UD-IQ4_XS (1M ctx, 5.76m avg, 3,232 t/s prefill, 0 retries, 12/12 valid 3D)" },
   { batch: "AF", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.7.5 (INT4)", note: "glimmer-turbo-win 0.7.5 INT4 (1M ctx, 4.07m avg, 4,031 t/s prefill, 12/12 valid 3D)" },
   { batch: "AG", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.7.5 (UD-Q4_K_XL)", note: "glimmer-turbo-win 0.7.5 UD-Q4_K_XL (1M ctx, 5.28m avg, 3,099 t/s prefill, 11/12 valid 3D)" },
@@ -78,6 +79,7 @@ function runtimeEngine(rt) {
 function runtimePill(rt) {
   const low = (rt || "").toLowerCase();
   if (low.includes("forge")) return `<span class="pill" style="background:rgba(244,114,182,0.18);border:1px solid #f472b6;color:#fbcfe8">${esc(rt)}</span>`;
+  if (low.includes("ud-q5_k_m")) return `<span class="pill" style="background:rgba(34,211,238,0.18);border:1px solid #22d3ee;color:#cffafe">${esc(rt)}</span>`;
   if (low.includes("ud-iq4_xs")) return `<span class="pill" style="background:rgba(163,230,53,0.18);border:1px solid #a3e635;color:#ecfccb">${esc(rt)}</span>`;
   if (low.includes("unsloth") || low.includes("ud-q4_k_xl")) return `<span class="pill" style="background:rgba(250,204,21,0.18);border:1px solid #facc15;color:#fef08a">${esc(rt)}</span>`;
   if (low.includes("glimmer-turbo")) return `<span class="pill pill-turbo">${esc(rt)}</span>`;
@@ -128,7 +130,7 @@ function getChampionGroups() {
 
 function getCleanLowGroups() {
   // All clean reasoning=low groups on ANT/GOOGL/NVDA
-  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH"]);
+  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI"]);
   const map = new Map();
   for (const r of DATA.runs) {
     if (!cleanBatches.has(r.batch) || r.reasoning !== "low") continue;
