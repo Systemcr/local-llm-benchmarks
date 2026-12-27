@@ -66,7 +66,8 @@ function hwPill(hw) {
 function runtimePill(rt) {
   const low = (rt || "").toLowerCase();
   if (low.includes("forge")) return `<span class="pill" style="background:rgba(244,114,182,0.18);border:1px solid #f472b6;color:#fbcfe8">${esc(rt)}</span>`;
-  if (low.includes("unsloth") || low.includes("ud-q4_k_xl") || low.includes("ud-iq4_xs")) return `<span class="pill" style="background:rgba(250,204,21,0.18);border:1px solid #facc15;color:#fef08a">${esc(rt)}</span>`;
+  if (low.includes("ud-iq4_xs")) return `<span class="pill" style="background:rgba(163,230,53,0.18);border:1px solid #a3e635;color:#ecfccb">${esc(rt)}</span>`;
+  if (low.includes("unsloth") || low.includes("ud-q4_k_xl")) return `<span class="pill" style="background:rgba(250,204,21,0.18);border:1px solid #facc15;color:#fef08a">${esc(rt)}</span>`;
   if (low.includes("glimmer-turbo")) return `<span class="pill pill-turbo">${esc(rt)}</span>`;
   if (low.includes("nemochonk ultra")) return `<span class="pill" style="background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fecaca">${esc(rt)}</span>`;
   if (low.includes("nemochonk")) return `<span class="pill" style="background:rgba(251,146,60,0.18);border:1px solid #fb923c;color:#fed7aa">${esc(rt)}</span>`;
