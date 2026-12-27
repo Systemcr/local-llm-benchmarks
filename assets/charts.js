@@ -25,6 +25,7 @@ export function seriesColor(item) {
   if (rt.includes("nemochonk ultra") || (item.model || "").toLowerCase().includes("ultra")) return "#ef4444";
   if (rt.includes("nemochonk") || fam === "nemochonk") return "#fb923c";
   if (rt.includes("forge")) return "#f472b6";
+  if (rt.includes("ud-q5_k_l")) return "#818cf8";
   if (rt.includes("ud-q5_k_m")) return "#22d3ee";
   if (rt.includes("ud-iq4_xs")) return "#a3e635";
   if (rt.includes("unsloth") || rt.includes("ud-q4_k_xl")) return "#facc15";
@@ -78,6 +79,7 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     "RTX 3090 · Muse (glimmer-turbo UD-Q4_K_XL)": { color: "#facc15", data: [] },
     "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-IQ4_XS)": { color: "#a3e635", data: [] },
     "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_M)": { color: "#22d3ee", data: [] },
+    "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_L)": { color: "#818cf8", data: [] },
     "RTX 3090 · NemoChonk-95B Strata": { color: "#fb923c", data: [] }
   };
 
@@ -86,6 +88,7 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     let bucket = "RTX 5090 · Qwen4 / Qwen3.8";
     if (rt.includes("nemochonk") || (c.family || "").toLowerCase() === "nemochonk") bucket = "RTX 3090 · NemoChonk-95B Strata";
     else if (rt.includes("forge")) bucket = "RTX 3090 · Muse (glimmer-forge)";
+    else if (rt.includes("ud-q5_k_l")) bucket = "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_L)";
     else if (rt.includes("ud-q5_k_m")) bucket = "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_M)";
     else if (rt.includes("ud-iq4_xs")) bucket = "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-IQ4_XS)";
     else if (rt.includes("unsloth") || rt.includes("ud-q4_k_xl")) bucket = "RTX 3090 · Muse (glimmer-turbo UD-Q4_K_XL)";
@@ -574,6 +577,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
       const l = (rt || "").toLowerCase();
       if (l.includes("nemochonk ultra")) return "#ef4444";
       if (l.includes("nemochonk")) return "#fb923c";
+      if (l.includes("glimmer-turbo 0.8.0 (ud-q5_k_l)")) return "#818cf8";
       if (l.includes("glimmer-turbo 0.8.0 (ud-q5_k_m)")) return "#22d3ee";
       if (l.includes("glimmer-turbo 0.8.0 (ud-iq4_xs)")) return "#a3e635";
       if (l.includes("glimmer-turbo 0.7.5 (ud-q4_k_xl)")) return "#fde047";
@@ -640,6 +644,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
     "NemoChonk-Nano-95B-A7B Compact": "#fb923c",
     "Muse-Glimmer-1.5-30B (glimmer-turbo)": COLORS.turbo,
     "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 INT4)": "#2dd4bf",
+    "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-Q5_K_L)": "#818cf8",
     "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-Q5_K_M)": "#22d3ee",
     "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-IQ4_XS)": "#a3e635",
     "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 UD-Q4_K_XL)": "#fde047",
