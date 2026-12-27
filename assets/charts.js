@@ -74,7 +74,7 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     "RTX 3090 · Muse (llama-server)": { color: COLORS.muse, data: [] },
     "RTX 3090 · Muse (glimmer-turbo)": { color: COLORS.turbo, data: [] },
     "RTX 3090 · Muse (glimmer-forge)": { color: "#f472b6", data: [] },
-    "RTX 3090 · Muse (glimmer-turbo Unsloth)": { color: "#facc15", data: [] },
+    "RTX 3090 · Muse (glimmer-turbo UD-Q4_K_XL)": { color: "#facc15", data: [] },
     "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-IQ4_XS)": { color: "#a3e635", data: [] },
     "RTX 3090 · NemoChonk-95B Strata": { color: "#fb923c", data: [] }
   };
@@ -85,7 +85,7 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     if (rt.includes("nemochonk") || (c.family || "").toLowerCase() === "nemochonk") bucket = "RTX 3090 · NemoChonk-95B Strata";
     else if (rt.includes("forge")) bucket = "RTX 3090 · Muse (glimmer-forge)";
     else if (rt.includes("ud-iq4_xs")) bucket = "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-IQ4_XS)";
-    else if (rt.includes("unsloth") || rt.includes("ud-q4_k_xl")) bucket = "RTX 3090 · Muse (glimmer-turbo Unsloth)";
+    else if (rt.includes("unsloth") || rt.includes("ud-q4_k_xl")) bucket = "RTX 3090 · Muse (glimmer-turbo UD-Q4_K_XL)";
     else if (rt.includes("glimmer-turbo")) bucket = "RTX 3090 · Muse (glimmer-turbo)";
     else if (c.hw === "RTX 3090" && rt.includes("strata")) bucket = "RTX 3090 · Qwen4 Strata";
     else if (c.hw === "RTX 3090") bucket = "RTX 3090 · Muse (llama-server)";
