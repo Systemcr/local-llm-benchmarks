@@ -25,7 +25,7 @@ export function seriesColor(item) {
   if (rt.includes("nemochonk ultra") || (item.model || "").toLowerCase().includes("ultra")) return "#ef4444";
   if (rt.includes("nemochonk") || fam === "nemochonk") return "#fb923c";
   if (rt.includes("forge")) return "#f472b6";
-  if (rt.includes("unsloth")) return "#facc15";
+  if (rt.includes("unsloth") || rt.includes("ud-q4_k_xl")) return "#facc15";
   if (rt.includes("glimmer-turbo")) return COLORS.turbo;
   if (item.hw === "RTX 3090" && (rt.includes("strata") || fam === "qwen4")) return COLORS.strata;
   if (fam === "muse" || (item.model || "").toLowerCase().includes("muse")) return COLORS.muse;
@@ -82,7 +82,7 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     let bucket = "RTX 5090 · Qwen4 / Qwen3.8";
     if (rt.includes("nemochonk") || (c.family || "").toLowerCase() === "nemochonk") bucket = "RTX 3090 · NemoChonk-95B Strata";
     else if (rt.includes("forge")) bucket = "RTX 3090 · Muse (glimmer-forge)";
-    else if (rt.includes("unsloth")) bucket = "RTX 3090 · Muse (glimmer-turbo Unsloth)";
+    else if (rt.includes("unsloth") || rt.includes("ud-q4_k_xl")) bucket = "RTX 3090 · Muse (glimmer-turbo Unsloth)";
     else if (rt.includes("glimmer-turbo")) bucket = "RTX 3090 · Muse (glimmer-turbo)";
     else if (c.hw === "RTX 3090" && rt.includes("strata")) bucket = "RTX 3090 · Qwen4 Strata";
     else if (c.hw === "RTX 3090") bucket = "RTX 3090 · Muse (llama-server)";
