@@ -33,6 +33,7 @@ const state = {
 
 // Curated champion configurations (1 clean representative per hardware/runtime/model family, reasoning=low, ANT/GOOGL/NVDA)
 const CHAMPION_KEYS = [
+  { batch: "AH", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.8.0 (UD-IQ4_XS)", note: "glimmer-turbo-win 0.8.0 UD-IQ4_XS (1M ctx, 5.76m avg, 3,232 t/s prefill, 0 retries, 12/12 valid 3D)" },
   { batch: "AF", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.7.5 (INT4)", note: "glimmer-turbo-win 0.7.5 INT4 (1M ctx, 4.07m avg, 4,031 t/s prefill, 12/12 valid 3D)" },
   { batch: "AG", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.7.5 (UD-Q4_K_XL)", note: "glimmer-turbo-win 0.7.5 UD-Q4_K_XL (1M ctx, 5.28m avg, 3,099 t/s prefill, 11/12 valid 3D)" },
   { batch: "X", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo (X)", note: "Fastest overall (1M ctx, 0 retries)" },
@@ -65,7 +66,7 @@ function hwPill(hw) {
 function runtimePill(rt) {
   const low = (rt || "").toLowerCase();
   if (low.includes("forge")) return `<span class="pill" style="background:rgba(244,114,182,0.18);border:1px solid #f472b6;color:#fbcfe8">${esc(rt)}</span>`;
-  if (low.includes("unsloth") || low.includes("ud-q4_k_xl")) return `<span class="pill" style="background:rgba(250,204,21,0.18);border:1px solid #facc15;color:#fef08a">${esc(rt)}</span>`;
+  if (low.includes("unsloth") || low.includes("ud-q4_k_xl") || low.includes("ud-iq4_xs")) return `<span class="pill" style="background:rgba(250,204,21,0.18);border:1px solid #facc15;color:#fef08a">${esc(rt)}</span>`;
   if (low.includes("glimmer-turbo")) return `<span class="pill pill-turbo">${esc(rt)}</span>`;
   if (low.includes("nemochonk ultra")) return `<span class="pill" style="background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fecaca">${esc(rt)}</span>`;
   if (low.includes("nemochonk")) return `<span class="pill" style="background:rgba(251,146,60,0.18);border:1px solid #fb923c;color:#fed7aa">${esc(rt)}</span>`;
@@ -114,7 +115,7 @@ function getChampionGroups() {
 
 function getCleanLowGroups() {
   // All clean reasoning=low groups on ANT/GOOGL/NVDA
-  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG"]);
+  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH"]);
   const map = new Map();
   for (const r of DATA.runs) {
     if (!cleanBatches.has(r.batch) || r.reasoning !== "low") continue;

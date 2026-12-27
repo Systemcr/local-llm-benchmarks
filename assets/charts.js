@@ -25,7 +25,7 @@ export function seriesColor(item) {
   if (rt.includes("nemochonk ultra") || (item.model || "").toLowerCase().includes("ultra")) return "#ef4444";
   if (rt.includes("nemochonk") || fam === "nemochonk") return "#fb923c";
   if (rt.includes("forge")) return "#f472b6";
-  if (rt.includes("unsloth") || rt.includes("ud-q4_k_xl")) return "#facc15";
+  if (rt.includes("unsloth") || rt.includes("ud-q4_k_xl") || rt.includes("ud-iq4_xs")) return "#facc15";
   if (rt.includes("glimmer-turbo")) return COLORS.turbo;
   if (item.hw === "RTX 3090" && (rt.includes("strata") || fam === "qwen4")) return COLORS.strata;
   if (fam === "muse" || (item.model || "").toLowerCase().includes("muse")) return COLORS.muse;
@@ -82,7 +82,7 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     let bucket = "RTX 5090 · Qwen4 / Qwen3.8";
     if (rt.includes("nemochonk") || (c.family || "").toLowerCase() === "nemochonk") bucket = "RTX 3090 · NemoChonk-95B Strata";
     else if (rt.includes("forge")) bucket = "RTX 3090 · Muse (glimmer-forge)";
-    else if (rt.includes("unsloth") || rt.includes("ud-q4_k_xl")) bucket = "RTX 3090 · Muse (glimmer-turbo Unsloth)";
+    else if (rt.includes("unsloth") || rt.includes("ud-q4_k_xl") || rt.includes("ud-iq4_xs")) bucket = "RTX 3090 · Muse (glimmer-turbo Unsloth)";
     else if (rt.includes("glimmer-turbo")) bucket = "RTX 3090 · Muse (glimmer-turbo)";
     else if (c.hw === "RTX 3090" && rt.includes("strata")) bucket = "RTX 3090 · Qwen4 Strata";
     else if (c.hw === "RTX 3090") bucket = "RTX 3090 · Muse (llama-server)";
@@ -568,6 +568,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
       const l = (rt || "").toLowerCase();
       if (l.includes("nemochonk ultra")) return "#ef4444";
       if (l.includes("nemochonk")) return "#fb923c";
+      if (l.includes("glimmer-turbo 0.8.0 (ud-iq4_xs)")) return "#fbbf24";
       if (l.includes("glimmer-turbo 0.7.5 (ud-q4_k_xl)")) return "#fde047";
       if (l.includes("glimmer-turbo 0.7.5")) return "#2dd4bf";
       if (l.includes("forge 0.2.5 (int4)")) return "#c084fc";
@@ -632,6 +633,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
     "NemoChonk-Nano-95B-A7B Compact": "#fb923c",
     "Muse-Glimmer-1.5-30B (glimmer-turbo)": COLORS.turbo,
     "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 INT4)": "#2dd4bf",
+    "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-IQ4_XS)": "#fbbf24",
     "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 UD-Q4_K_XL)": "#fde047",
     "Muse-Glimmer-1.5-30B (glimmer-forge)": "#f472b6",
     "Muse-Glimmer-1.5-30B (Forge 0.2.5 Unsloth+LoRA)": "#e879f9",
