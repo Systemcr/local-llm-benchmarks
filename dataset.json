@@ -7700,7 +7700,7 @@
       "reasoning_split": true
     },
     {
-      "model": "Muse-Glimmer-1.5-30B",
+      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 Unsloth+LoRA)",
       "family": "Muse",
       "hw": "RTX 3090",
       "runtime": "Forge 0.2.5 (Unsloth + F16 LoRA)",
@@ -7716,7 +7716,7 @@
       "reasoning_split": false
     },
     {
-      "model": "Muse-Glimmer-1.5-30B",
+      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 Unsloth+LoRA)",
       "family": "Muse",
       "hw": "RTX 3090",
       "runtime": "Forge 0.2.5 (Unsloth + F16 LoRA)",
@@ -7732,7 +7732,7 @@
       "reasoning_split": false
     },
     {
-      "model": "Muse-Glimmer-1.5-30B",
+      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 Unsloth+LoRA)",
       "family": "Muse",
       "hw": "RTX 3090",
       "runtime": "Forge 0.2.5 (Unsloth + F16 LoRA)",
@@ -7748,7 +7748,7 @@
       "reasoning_split": false
     },
     {
-      "model": "Muse-Glimmer-1.5-30B",
+      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 Unsloth+LoRA)",
       "family": "Muse",
       "hw": "RTX 3090",
       "runtime": "Forge 0.2.5 (Unsloth + F16 LoRA)",
