@@ -568,6 +568,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
       const l = (rt || "").toLowerCase();
       if (l.includes("nemochonk ultra")) return "#ef4444";
       if (l.includes("nemochonk")) return "#fb923c";
+      if (l.includes("glimmer-turbo 0.7.5 (ud-q4_k_xl)")) return "#fde047";
       if (l.includes("glimmer-turbo 0.7.5")) return "#2dd4bf";
       if (l.includes("forge 0.2.5 (int4)")) return "#c084fc";
       if (l.includes("forge 0.2.5")) return "#e879f9";
@@ -631,6 +632,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
     "NemoChonk-Nano-95B-A7B Compact": "#fb923c",
     "Muse-Glimmer-1.5-30B (glimmer-turbo)": COLORS.turbo,
     "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 INT4)": "#2dd4bf",
+    "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 UD-Q4_K_XL)": "#fde047",
     "Muse-Glimmer-1.5-30B (glimmer-forge)": "#f472b6",
     "Muse-Glimmer-1.5-30B (Forge 0.2.5 Unsloth+LoRA)": "#e879f9",
     "Muse-Glimmer-1.5-30B (Forge 0.2.5 INT4)": "#c084fc",

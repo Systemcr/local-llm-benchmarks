@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive 3D Horse</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #9fc9e8;
+    color: #13202f;
+  }
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; }
+
+  .top-card {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 10;
+    max-width: 340px;
+    padding: 16px 20px;
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  }
+  .top-card h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
+  .top-card p { margin: 0; font-size: 14px; line-height: 1.5; color: #44576b; }
+
+  .controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+  }
+  .panel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  }
+  button { font: inherit; border: none; cursor: pointer; }
+  .panel button {
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #eef2f7;
+    color: #243447;
+    font-weight: 600;
+    font-size: 14px;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  }
+  .panel button:hover { background: #dbe7f3; }
+  .panel button:active { transform: scale(0.96); }
+  .panel button.active { background: #2563eb; color: #fff; }
+  .divider { width: 1px; height: 24px; background: #cbd5e1; }
+  .label { font-weight: 600; font-size: 14px; color: #243447; }
+
+  .swatch {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--c);
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+  }
+  .swatch.active { box-shadow: 0 0 0 2px #2563eb, 0 0 0 4px #fff; }
+
+  .speed-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    color: #243447;
+  }
+  .speed-label input { width: 110px; }
+
+  .hint {
+    position: fixed;
+    right: 20px;
+    bottom: 22px;
+    z-index: 10;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 999px;
+    font-size: 13px;
+    color: #44576b;
+  }
+
+  @media (max-width: 640px) {
+    .top-card { max-width: calc(100vw - 40px); }
+    .hint { display: none; }
+    .controls { bottom: 12px; width: calc(100% - 24px); }
+    .panel { border-radius: 20px; }
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="app"></div>
+
+<div class="top-card">
+  <h1>Interactive 3D Horse</h1>
+  <p>A procedurally built horse with real-time animation. Orbit around it, change its gait and coat, and make it neigh.</p>
+</div>
+
+<div class="controls">
+  <div class="panel">
+    <button type="button" class="gait-btn active" data-gait="idle">Idle</button>
+    <button type="button" class="gait-btn" data-gait="walk">Walk</button>
+    <button type="button" class="gait-btn" data-gait="trot">Trot</button>
+    <button type="button" class="gait-btn" data-gait="gallop">Gallop</button>
+    <span class="divider"></span>
+    <button type="button" id="neighBtn">Neigh</button>
+    <button type="button" id="rotateBtn">Auto-rotate</button>
+  </div>
+
+  <div class="panel">
+    <span class="label">Coat</span>
+    <button type="button" class="swatch active" data-color="chestnut" style="--c:#8B4A2B" aria-label="Chestnut"></button>
+    <button type="button" class="swatch" data-color="bay" style="--c:#5E3A22" aria-label="Bay"></button>
+    <button type="button" class="swatch" data-color="black" style="--c:#242424" aria-label="Black"></button>
+    <button type="button" class="swatch" data-color="palomino" style="--c:#D9A05B" aria-label="Palomino"></button>
+    <button type="button" class="swatch" data-color="grey" style="--c:#9B9BA0" aria-label="Grey"></button>
+    <button type="button" class="swatch" data-color="white" style="--c:#EDEBE6" aria-label="White"></button>
+    <span class="divider"></span>
+    <label class="speed-label">
+      Speed
+      <input id="speed" type="range" min="0.5" max="1.8" step="0.1" value="1">
+      <span id="speedVal">1.0×</span>
+    </label>
+  </div>
+</div>
+
+<div class="hint">Drag to orbit · Scroll to zoom · Click the horse to neigh</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const container = document.getElementById('app');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fc9e8);
+scene.fog = new THREE.Fog(0x9fc9e8, 14, 28);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(3.8, 2.4, 4.8);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.15, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 2.5;
+controls.maxDistance = 12;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.autoRotateSpeed = 1.2;
+controls.update();
+
+const hemisphereLight = new THREE.HemisphereLight(0xbfd9ff, 0x7a8a5a, 0.9);
+scene.add(hemisphereLight);
+
+const directionalLight = new THREE.DirectionalLight(0xffffff, 2.2);
+directionalLight.position.set(5, 8, 4);
+directionalLight.castShadow = true;
+directionalLight.shadow.mapSize.set(2048, 2048);
+directionalLight.shadow.camera.left = -6;
+directionalLight.shadow.camera.right = 6;
+directionalLight.shadow.camera.top = 6;
+directionalLight.shadow.camera.bottom = -6;
+directionalLight.shadow.camera.near = 1;
+directionalLight.shadow.camera.far = 20;
+directionalLight.shadow.bias = -0.0004;
+scene.add(directionalLight);
+
+const fillLight = new THREE.DirectionalLight(0xddeeff, 0.5);
+fillLight.position.set(-5, 3, -4);
+scene.add(fillLight);
+
+function createCoatTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2500; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`;
+    ctx.fillRect(x, y, 1.5, 1.5);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 2);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createGroundTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#5f9e46';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4000; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
+    ctx.fillRect(x, y, 2, 2);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(10, 10);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+const coatTexture = createCoatTexture();
+
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(12, 64),
+  new THREE.MeshStandardMaterial({ map: createGroundTexture(), roughness: 1 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const sandPatch = new THREE.Mesh(
+  new THREE.CircleGeometry(2.3, 48),
+  new THREE.MeshStandardMaterial({ color: 0xd9c39a, roughness: 1 })
+);
+sandPatch.rotation.x = -Math.PI / 2;
+sandPatch.position.y = 0.01;
+sandPatch.receiveShadow = true;
+scene.add(sandPatch);
+
+function createTree(x, z, scale) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  group.scale.setScalar(scale);
+  group.rotation.y = Math.random() * Math.PI * 2;
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.20, 1.4, 10),
+    new THREE.MeshStandardMaterial({ color: 0x6b4526, roughness: 0.9 })
+  );
+  trunk.position.y = 0.7;
+  trunk.castShadow = true;
+  group.add(trunk);
+
+  const foliageMaterial = new THREE.MeshStandardMaterial({
+    color: 0x3d7d35,
+    roughness: 0.9,
+    flatShading: true
+  });
+  const positions = [
+    [0, 2.2, 0, 1.15],
+    [0.55, 1.75, 0.2, 0.75],
+    [-0.55, 1.8, -0.15, 0.7],
+    [0, 1.65, 0.45, 0.65]
+  ];
+  positions.forEach(([px, py, pz, r]) => {
+    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), foliageMaterial);
+    mesh.position.set(px, py, pz);
+    mesh.castShadow = true;
+    group.add(mesh);
+  });
+  scene.add(group);
+}
+createTree(-5.2, -3.2, 1.1);
+createTree(5.4, -2.4, 0.9);
+createTree(-4.6, 3.8, 1.2);
+createTree(5.8, 3.4, 1.0);
+
+[[2.9, 0.7, 0.22], [-2.7, 1.5, 0.18], [3.5, -1.4, 0.28], [-3.3, -1.9, 0.2]].forEach(([x, z, r]) => {
+  const rock = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(r, 0),
+    new THREE.MeshStandardMaterial({ color: 0x8a8f94, roughness: 1, flatShading: true })
+  );
+  rock.position.set(x, r * 0.4, z);
+  rock.scale.y = 0.65;
+  rock.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+  rock.castShadow = true;
+  rock.receiveShadow = true;
+  scene.add(rock);
+});
+
+const grassMaterial = new THREE.MeshStandardMaterial({ color: 0x3f7d2e, roughness: 1 });
+for (let i = 0; i < 28; i++) {
+  const angle = Math.random() * Math.PI * 2;
+  const radius = 2.6 + Math.random() * 5.5;
+  const tuft = new THREE.Group();
+  tuft.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+  for (let j = 0; j < 3; j++) {
+    const blade = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.28, 6), grassMaterial);
+    blade.position.set((Math.random() - 0.5) * 0.12, 0.12, (Math.random() - 0.5) * 0.12);
+    blade.rotation.set((Math.random() - 0.5) * 0.35, 0, (Math.random() - 0.5) * 0.35);
+    tuft.add(blade);
+  }
+  scene.add(tuft);
+}
+
+const clouds = [];
+function createCloud(x, y, z) {
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 1,
+    transparent: true,
+    opacity: 0.92
+  });
+  [[0, 0, 0, 0.85], [0.7, 0.05, 0.1, 0.6], [-0.7, 0.02, -0.1, 0.55], [0.25, 0.25, 0, 0.5]].forEach(([px, py, pz, r]) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 16), material);
+    mesh.position.set(px, py, pz);
+    mesh.scale.y = 0.55;
+    group.add(mesh);
+  });
+  scene.add(group);
+  clouds.push(group);
+}
+createCloud(-5, 6.2, -4);
+createCloud(3.5, 6.8, -5);
+createCloud(6, 5.8, 2);
+
+// ---------- Materials ----------
+const coatMaterial = new THREE.MeshPhysicalMaterial({
+  color: 0x8b4a2b,
+  roughness: 0.6,
+  metalness: 0,
+  clearcoat: 0.5,
+  clearcoatRoughness: 0.6,
+  map: coatTexture,
+  bumpMap: coatTexture,
+  bumpScale: 0.015
+});
+const maneMaterial = new THREE.MeshStandardMaterial({ color: 0x2f1a0a, roughness: 0.95 });
+const tailMaterial = new THREE.MeshStandardMaterial({ color: 0x2f1a0a, roughness: 0.95 });
+const hoofMaterial = new THREE.MeshStandardMaterial({ color: 0x2b211c, roughness: 0.45, metalness: 0.15 });
+const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.35 });
+const eyeMaterial = new THREE.MeshPhysicalMaterial({
+  color: 0x140e08,
+  roughness: 0.1,
+  metalness: 0.1,
+  clearcoat: 1
+});
+const innerEarMaterial = new THREE.MeshStandardMaterial({ color: 0xc98a7a, roughness: 0.8 });
+
+// ---------- Horse ----------
+const horseGroup = new THREE.Group();
+scene.add(horseGroup);
+
+const bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), coatMaterial);
+bodyMesh.scale.set(1.35, 0.82, 0.76);
+bodyMesh.position.set(0, 1.55, 0);
+bodyMesh.castShadow = true;
+horseGroup.add(bodyMesh);
+
+const legs = {};
+function createLeg(x, z, isFront) {
+  const pivot = new THREE.Group();
+  pivot.position.set(x, 1.27, z);
+  horseGroup.add(pivot);
+
+  const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.42, 8, 20), coatMaterial);
+  upper.position.y = -0.30;
+  upper.castShadow = true;
+  pivot.add(upper);
+
+  const lowerPivot = new THREE.Group();
+  lowerPivot.position.y = -0.62;
+  pivot.add(lowerPivot);
+
+  const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.34, 8, 20), coatMaterial);
+  lower.position.y = -0.22;
+  lower.castShadow = true;
+  lowerPivot.add(lower);
+
+  const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.12, 0.12, 24), hoofMaterial);
+  hoof.position.y = -0.51;
+  hoof.castShadow = true;
+  lowerPivot.add(hoof);
+
+  return { pivot, lowerPivot, isFront };
+}
+legs.FL = createLeg(0.72, 0.33, true);
+legs.FR = createLeg(0.72, -0.33, true);
+legs.BL = createLeg(-0.78, 0.33, false);
+legs.BR = createLeg(-0.78, -0.33, false);
+
+const neckGroup = new THREE.Group();
+neckGroup.position.set(0.82, 1.62, 0);
+neckGroup.rotation.z = 0.85;
+horseGroup.add(neckGroup);
+
+const neckBase = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 18), coatMaterial);
+neckBase.scale.set(1, 0.9, 0.7);
+neckBase.castShadow = true;
+neckGroup.add(neckBase);
+
+const neckGeometry = new THREE.CapsuleGeometry(0.26, 0.55, 8, 24);
+neckGeometry.rotateZ(Math.PI / 2);
+const neckMesh = new THREE.Mesh(neckGeometry, coatMaterial);
+neckMesh.position.set(0.32, 0, 0);
+neckMesh.scale.set(1, 1, 0.75);
+neckMesh.castShadow = true;
+neckGroup.add(neckMesh);
+
+const maneCount = 12;
+for (let i = 0; i < maneCount; i++) {
+  const t = maneCount === 1 ? 0 : i / (maneCount - 1);
+  const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), maneMaterial);
+  tuft.scale.set(0.8, 1.7, 0.35);
+  tuft.position.set(-0.05 + t * 0.75, 0.10, 0);
+  tuft.rotation.z = -0.35;
+  tuft.rotation.x = (Math.random() - 0.5) * 0.2;
+  tuft.castShadow = true;
+  neckGroup.add(tuft);
+}
+
+const headGroup = new THREE.Group();
+headGroup.position.set(0.82, 0, 0);
+neckGroup.add(headGroup);
+
+const skull = new THREE.Mesh(new THREE.SphereGeometry(0.27, 32, 24), coatMaterial);
+skull.scale.set(1.05, 0.92, 0.82);
+skull.position.set(0.05, 0.05, 0);
+skull.castShadow = true;
+headGroup.add(skull);
+
+const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.21, 32, 24), coatMaterial);
+muzzle.scale.set(1.55, 0.85, 0.78);
+muzzle.position.set(0.38, -0.08, 0);
+muzzle.castShadow = true;
+headGroup.add(muzzle);
+
+const earLGroup = new THREE.Group();
+earLGroup.position.set(-0.02, 0.28, 0.13);
+earLGroup.rotation.set(0.22, 0, -0.15);
+headGroup.add(earLGroup);
+const earL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.26, 16), coatMaterial);
+earL.position.y = 0.12;
+earL.castShadow = true;
+earLGroup.add(earL);
+const innerL = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.16, 16), innerEarMaterial);
+innerL.position.set(0.028, 0.11, 0);
+innerL.scale.setScalar(0.55);
+earLGroup.add(innerL);
+
+const earRGroup = new THREE.Group();
+earRGroup.position.set(-0.02, 0.28, -0.13);
+earRGroup.rotation.set(-0.22, 0, -0.15);
+headGroup.add(earRGroup);
+const earR = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.26, 16), coatMaterial);
+earR.position.y = 0.12;
+earR.castShadow = true;
+earRGroup.add(earR);
+const innerR = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.16, 16), innerEarMaterial);
+innerR.position.set(0.028, 0.11, 0);
+innerR.scale.setScalar(0.55);
+earRGroup.add(innerR);
+
+const forelock = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), maneMaterial);
+forelock.scale.set(0.6, 1.2, 0.4);
+forelock.position.set(-0.03, 0.25, 0);
+forelock.rotation.z = -0.3;
+headGroup.add(forelock);
+
+const eyeGeometry = new THREE.SphereGeometry(0.048, 20, 16);
+const eyeL = new THREE.Mesh(eyeGeometry, eyeMaterial);
+eyeL.position.set(0.12, 0.08, 0.205);
+headGroup.add(eyeL);
+const eyeR = new THREE.Mesh(eyeGeometry, eyeMaterial);
+eyeR.position.set(0.12, 0.08, -0.205);
+headGroup.add(eyeR);
+
+const highlightMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const highlightGeometry = new THREE.SphereGeometry(0.013, 8, 8);
+const highlightL = new THREE.Mesh(highlightGeometry, highlightMaterial);
+highlightL.position.set(0.155, 0.115, 0.235);
+headGroup.add(highlightL);
+const highlightR = new THREE.Mesh(highlightGeometry, highlightMaterial);
+highlightR.position.set(0.155, 0.115, -0.235);
+headGroup.add(highlightR);
+
+const nostrilGeometry = new THREE.SphereGeometry(0.035, 12, 10);
+const nostrilL = new THREE.Mesh(nostrilGeometry, darkMaterial);
+nostrilL.scale.set(1, 0.85, 1.3);
+nostrilL.position.set(0.66, -0.12, 0.085);
+headGroup.add(nostrilL);
+const nostrilR = new THREE.Mesh(nostrilGeometry, darkMaterial);
+nostrilR.scale.set(1, 0.85, 1.3);
+nostrilR.position.set(0.66, -0.12, -0.085);
+headGroup.add(nostrilR);
+
+const tailGroup = new THREE.Group();
+tailGroup.position.set(-1.28, 1.72, 0);
+horseGroup.add(tailGroup);
+
+const tailBaseMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.28, 6, 16), tailMaterial);
+tailBaseMesh.position.y = -0.18;
+tailBaseMesh.scale.set(1, 1, 0.65);
+tailBaseMesh.castShadow = true;
+tailGroup.add(tailBaseMesh);
+
+const tailMid = new THREE.Group();
+tailMid.position.y = -0.38;
+tailGroup.add(tailMid);
+const tailMidMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.28, 6, 16), tailMaterial);
+tailMidMesh.position.y = -0.18;
+tailMidMesh.scale.set(1, 1, 0.65);
+tailMidMesh.castShadow = true;
+tailMid.add(tailMidMesh);
+
+const tailEnd = new THREE.Group();
+tailEnd.position.y = -0.38;
+tailMid.add(tailEnd);
+const tailEndMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.24, 6, 16), tailMaterial);
+tailEndMesh.position.y = -0.17;
+tailEndMesh.scale.set(1, 1, 0.65);
+tailEndMesh.castShadow = true;
+tailEnd.add(tailEndMesh);
+
+// ---------- State ----------
+let gait = 'idle';
+let speedMultiplier = 1;
+let mouseX = 0;
+let mouseY = 0;
+let headToss = 0;
+let gaitPhase = 0;
+let currentCycleSpeed = 0;
+let currentAmplitude = 0;
+let currentBob = 0;
+let currentPitch = 0;
+let nextEarFlick = 2.5;
+let earFlickStart = -1;
+let earFlickSide = 'L';
+let audioCtx = null;
+
+const legPhases = { FL: 0, FR: 0, BL: 0, BR: 0 };
+
+const GAITS = {
+  idle: {
+    cycleSpeed: 0,
+    amplitude: 0,
+    bob: 0,
+    pitch: 0,
+    phases: { FL: 0, FR: 0, BL: 0, BR: 0 }
+  },
+  walk: {
+    cycleSpeed: 3.2,
+    amplitude: 0.42,
+    bob: 0.01,
+    pitch: 0.015,
+    phases: { FL: 0, FR: Math.PI, BL: Math.PI * 1.5, BR: Math.PI * 0.5 }
+  },
+  trot: {
+    cycleSpeed: 5.5,
+    amplitude: 0.6,
+    bob: 0.02,
+    pitch: 0.02,
+    phases: { FL: 0, FR: Math.PI, BL: Math.PI, BR: 0 }
+  },
+  gallop: {
+    cycleSpeed: 7.5,
+    amplitude: 0.8,
+    bob: 0.08,
+    pitch: 0.06,
+    phases: { FL: 0, FR: 0.45, BL: 0.9, BR: 1.4 }
+  }
+};
+
+function playNeigh() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const gain2 = audioCtx.createGain();
+
+    osc.type = 'sawtooth';
+    osc2.type = 'triangle';
+
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(680, now + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(300, now + 0.35);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.5);
+
+    osc2.frequency.setValueAtTime(640, now);
+    osc2.frequency.exponentialRampToValueAtTime(900, now + 0.08);
+    osc2.frequency.exponentialRampToValueAtTime(420, now + 0.35);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+
+    gain2.gain.setValueAtTime(0.0001, now);
+    gain2.gain.exponentialRampToValueAtTime(0.08, now + 0.05);
+    gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+
+    osc.connect(gain);
+    osc2.connect(gain2);
+    gain.connect(audioCtx.destination);
+    gain2.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 0.6);
+    osc2.stop(now + 0.55);
+  } catch (e) {
+    // Audio is optional.
+  }
+}
+
+function setGait(name) {
+  gait = name;
+  document.querySelectorAll('.gait-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.gait === name);
+  });
+}
+
+document.querySelectorAll('.gait-btn').forEach((btn) => {
+  btn.addEventListener('click', () => setGait(btn.dataset.gait));
+});
+
+const COATS = {
+  chestnut: { coat: 0x8b4a2b, mane: 0x2f1a0a },
+  bay: { coat: 0x5e3a22, mane: 0x180e06 },
+  black: { coat: 0x242424, mane: 0x101010 },
+  palomino: { coat: 0xd9a05b, mane: 0xefe3c8 },
+  grey: { coat: 0x9b9ba0, mane: 0xcfcfd4 },
+  white: { coat: 0xede be6, mane: 0xe0dcd2 }
+};
+COATS.white.coat = 0xede be6;
+
+document.querySelectorAll('.swatch').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const coat = COATS[btn.dataset.color];
+    if (!coat) return;
+    coatMaterial.color.setHex(coat.coat);
+    maneMaterial.color.setHex(coat.mane);
+    tailMaterial.color.setHex(coat.mane);
+    document.querySelectorAll('.swatch').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+  });
+});
+
+const speedInput = document.getElementById('speed');
+const speedVal = document.getElementById('speedVal');
+speedInput.addEventListener('input', () => {
+  speedMultiplier = parseFloat(speedInput.value);
+  speedVal.textContent = speedMultiplier.toFixed(1) + '×';
+});
+
+const rotateBtn = document.getElementById('rotateBtn');
+rotateBtn.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  rotateBtn.classList.toggle('active', controls.autoRotate);
+});
+
+document.getElementById('neighBtn').addEventListener('click', () => {
+  headToss = 1;
+  playNeigh();
+});
+
+window.addEventListener('pointermove', (event) => {
+  mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+  mouseY = (event.clientY / window.innerHeight) * 2 - 1;
+});
+
+const raycaster = new THREE.Raycaster();
+let downX = 0;
+let downY = 0;
+renderer.domElement.addEventListener('pointerdown', (event) => {
+  downX = event.clientX;
+  downY = event.clientY;
+});
+renderer.domElement.addEventListener('pointerup', (event) => {
+  if (Math.hypot(event.clientX - downX, event.clientY - downY) > 6) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  const ny = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+  if (raycaster.intersectObject(horseGroup, true).length > 0) {
+    headToss = 1;
+    playNeigh();
+  }
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------- Animation ----------
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const time = clock.elapsedTime;
+
+  const target = GAITS[gait];
+  const lerpFactor = Math.min(1, dt * 4);
+  currentCycleSpeed += (target.cycleSpeed - currentCycleSpeed) * lerpFactor;
+  currentAmplitude += (target.amplitude - currentAmplitude) * lerpFactor;
+  currentBob += (target.bob - currentBob) * lerpFactor;
+  currentPitch += (target.pitch - currentPitch) * lerpFactor;
+
+  for (const key of Object.keys(legPhases)) {
+    legPhases[key] += (target.phases[key] - legPhases[key]) * Math.min(1, dt * 4);
+  }
+
+  gaitPhase += dt * currentCycleSpeed * speedMultiplier;
+
+  if (headToss > 0) headToss = Math.max(0, headToss - dt * 2.2);
+  const tossOffset = Math.sin(headToss * Math.PI) * 0.3;
+
+  bodyMesh.scale.set(
+    1.35,
+    0.82 * (1 + 0.012 * Math.sin(time * 1.6)),
+    0.76 * (1 + 0.006 * Math.sin(time * 1.6))
+  );
+
+  horseGroup.position.y = Math.sin(gaitPhase * 2) * currentBob;
+  horseGroup.rotation.z = Math.sin(gaitPhase) * currentPitch;
+
+  const neckTarget = 0.85 + Math.sin(time * 0.9) * 0.025 + tossOffset * 0.6 - mouseY * 0.04;
+  neckGroup.rotation.z += (neckTarget - neckGroup.rotation.z) * Math.min(1, dt * 6);
+
+  const headYawTarget = -mouseX * 0.35 * (gait === 'gallop' ? 0.3 : 1);
+  headGroup.rotation.y += (headYawTarget - headGroup.rotation.y) * Math.min(1, dt * 5);
+  const headPitchTarget = Math.sin(time * 1.4) * 0.02 - mouseY * 0.1 + tossOffset * 0.4;
+  headGroup.rotation.z += (headPitchTarget - headGroup.rotation.z) * Math.min(1, dt * 6);
+
+  if (time > nextEarFlick) {
+    earFlickStart = time;
+    earFlickSide = Math.random() < 0.5 ? 'L' : 'R';
+    nextEarFlick = time + 2 + Math.random() * 3.5;
+  }
+  const flickElapsed = time - earFlickStart;
+  let flickAmount = 0;
+  if (flickElapsed >= 0 && flickElapsed < 0.45) {
+    flickAmount = Math.sin((flickElapsed / 0.45) * Math.PI) * 0.45;
+  }
+  earLGroup.rotation.z = -0.15 - (earFlickSide === 'L' ? flickAmount : 0);
+  earRGroup.rotation.z = -0.15 - (earFlickSide === 'R' ? flickAmount : 0);
+
+  tailGroup.rotation.z =
+    -0.25 + Math.sin(time * 2.1) * 0.14 * (1 + currentAmplitude * 1.5) + Math.sin(time * 3.3) * 0.04 * currentAmplitude;
+  tailGroup.rotation.x = Math.sin(time * 1.6 + 0.8) * 0.12;
+  tailMid.rotation.x = Math.sin(time * 2.4 + 1.2) * 0.25 * (1 + currentAmplitude);
+  tailMid.rotation.z = Math.sin(time * 2.1 + 0.6) * 0.12;
+  tailEnd.rotation.x = Math.sin(time * 2.8 + 1.8) * 0.3 * (1 + currentAmplitude);
+  tailEnd.rotation.z = Math.sin(time * 2.3 + 1.0) * 0.15;
+
+  for (const [key, leg] of Object.entries(legs)) {
+    const phase = gaitPhase + legPhases[key];
+    leg.pivot.rotation.z = Math.sin(phase) * currentAmplitude;
+    const bend = Math.sin(phase - 0.8) * 0.5 + 0.5;
+    leg.lowerPivot.rotation.z = leg.isFront
+      ? -bend * currentAmplitude * 1.5
+      : bend * currentAmplitude * 1.1;
+  }
+
+  clouds.forEach((cloud, index) => {
+    cloud.position.x += dt * 0.08 * (index + 1);
+    if (cloud.position.x > 10) cloud.position.x = -10;
+  });
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>
