@@ -18,6 +18,7 @@ const state = {
   view: "overview",
   paradoxX: "tokens",          // 'tokens' | 'tps'
   agenticHw: "all",            // 'all' | 'RTX 5090' | 'RTX 3090'
+  agenticModel: "all",         // 'all' | 'Muse' | 'Qwen4' | 'Qwen3.8' | 'NemoChonk'
   agenticScope: "champions",   // 'champions' | 'clean_low'
   agenticMetric: "wall_min",   // 'wall_min' | 'tg_tps' | 'output_tokens' | 'pp_tps'
   arenaSuite: "horse",         // 'horse' | 'thoroughbench' | 'voxel'
@@ -34,7 +35,8 @@ const state = {
 const CHAMPION_KEYS = [
   { batch: "X", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo (X)", note: "Fastest overall (1M ctx, 0 retries)" },
   { batch: "Y", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-forge (Y)", note: "glimmer-forge v0.1.1 (1M ctx, 75.4 t/s avg decode)" },
-  { batch: "AD", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · Forge 0.2.5 Unsloth+LoRA (AD)", note: "Forge 0.2.5 + Unsloth + F16 LoRA (1M ctx, 5.45m avg, 86.8 t/s, 0 retries)" },
+  { batch: "AD", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · Forge 0.2.5 Unsloth+LoRA", note: "Forge 0.2.5 + Unsloth + F16 LoRA (1M ctx, 5.45m avg, 86.8 t/s, 0 retries)" },
+  { batch: "AE", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · Forge 0.2.5 (run2)", note: "Forge 0.2.5 run2 (1M ctx, 5.59m avg, 87.3 t/s, 12/12 valid 3D)" },
   { batch: "Z", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo Unsloth (Z)", note: "glimmer-turbo-win (2026-12-25) + Unsloth UD-Q4_K_XL (1M ctx)" },
   { batch: "AA", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo INT4 12-25 (AA)", note: "New fastest overall: 3.84m avg (2026-12-25 INT4-Q4_K, 1M ctx)" },
   { batch: "AB", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo INT4 12-25 r2 (AB)", note: "4.08m avg · 4,070 t/s prefill (2026-12-25 r2 INT4-Q4_K)" },
@@ -110,7 +112,7 @@ function getChampionGroups() {
 
 function getCleanLowGroups() {
   // All clean reasoning=low groups on ANT/GOOGL/NVDA
-  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD"]);
+  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE"]);
   const map = new Map();
   for (const r of DATA.runs) {
     if (!cleanBatches.has(r.batch) || r.reasoning !== "low") continue;
@@ -122,7 +124,8 @@ function getCleanLowGroups() {
   for (const [, rows] of map) {
     const r0 = rows[0];
     const tag = r0.hw === "RTX 5090" ? "[5090]" : "[3090]";
-    out.push(aggregateGroup(rows, `${tag} ${r0.model} (Batch ${r0.batch})`));
+    const rt = r0.runtime || `Batch ${r0.batch}`;
+    out.push(aggregateGroup(rows, `${tag} ${r0.model} · ${rt}`));
   }
   return out.sort((a, b) => a.avgWall - b.avgWall);
 }
@@ -329,6 +332,9 @@ function renderAgentic() {
   if (state.agenticHw !== "all") {
     groups = groups.filter(g => g.hw === state.agenticHw);
   }
+  if (state.agenticModel !== "all") {
+    groups = groups.filter(g => (g.family || "").toLowerCase() === state.agenticModel.toLowerCase());
+  }
 
   const sortAsc = state.agenticMetric === "wall_min" || state.agenticMetric === "output_tokens";
   const meanKey = { wall_min: "avgWall", tg_tps: "avgTg", output_tokens: "avgOut", pp_tps: "avgPp" }[state.agenticMetric];
@@ -360,6 +366,14 @@ function renderAgentic() {
         <button class="seg-btn ${state.agenticHw === "all" ? "active" : ""}" data-hw="all">All GPUs</button>
         <button class="seg-btn ${state.agenticHw === "RTX 5090" ? "active" : ""}" data-hw="RTX 5090">RTX 5090</button>
         <button class="seg-btn ${state.agenticHw === "RTX 3090" ? "active" : ""}" data-hw="RTX 3090">RTX 3090</button>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Model</span>
+        <button class="seg-btn ${state.agenticModel === "all" ? "active" : ""}" data-model="all">All Models</button>
+        <button class="seg-btn ${state.agenticModel === "Muse" ? "active" : ""}" data-model="Muse">Muse-Glimmer</button>
+        <button class="seg-btn ${state.agenticModel === "Qwen4" ? "active" : ""}" data-model="Qwen4">Qwen4</button>
+        <button class="seg-btn ${state.agenticModel === "Qwen3.8" ? "active" : ""}" data-model="Qwen3.8">Qwen3.8</button>
+        <button class="seg-btn ${state.agenticModel === "NemoChonk" ? "active" : ""}" data-model="NemoChonk">NemoChonk</button>
       </div>
       <div class="filter-group">
         <span class="filter-label">Metric</span>
@@ -445,6 +459,7 @@ function renderAgentic() {
 
   app.querySelectorAll("[data-scope]").forEach(b => b.addEventListener("click", () => { state.agenticScope = b.dataset.scope; renderAgentic(); }));
   app.querySelectorAll("[data-hw]").forEach(b => b.addEventListener("click", () => { state.agenticHw = b.dataset.hw; renderAgentic(); }));
+  app.querySelectorAll("[data-model]").forEach(b => b.addEventListener("click", () => { state.agenticModel = b.dataset.model; renderAgentic(); }));
   app.querySelectorAll("[data-metric]").forEach(b => b.addEventListener("click", () => { state.agenticMetric = b.dataset.metric; renderAgentic(); }));
 }
 
