@@ -1,0 +1,381 @@
+Here is a complete, self-contained, interactive 3D horse built with Three.js — no external model files required. Open the HTML file in a browser.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Majestic 3D Horse — Three.js</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;background:#87bfe0}
+  #scene{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+  #scene:active{cursor:grabbing}
+  .panel{position:fixed;z-index:10;background:rgba(13,20,32,.66);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:0 12px 35px rgba(0,0,0,.28)}
+  #brand{top:16px;left:16px;padding:16px 18px;max-width:350px}
+  #brand h1{margin:0;font-size:26px;letter-spacing:.2px}
+  #brand p{margin:6px 0 10px;opacity:.85;line-height:1.45;font-size:14px}
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.12);font-size:13px;font-weight:700}
+  .dot{width:9px;height:9px;border-radius:50%;background:#7ee787;box-shadow:0 0 10px #7ee787}
+  #rightPanel{top:16px;right:16px;width:272px;padding:16px;max-height:calc(100vh - 130px);overflow:auto}
+  #rightPanel h2{margin:4px 0 10px;font-size:15px;letter-spacing:.4px;text-transform:uppercase}
+  .section{margin-bottom:16px}
+  .section:last-child{margin-bottom:0}
+  .label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.78;margin:8px 0}
+  .row{display:flex;flex-wrap:wrap;gap:7px}
+  .swatch{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:var(--c);cursor:pointer;padding:0}
+  .swatch.active{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+  .btn{appearance:none;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.10);color:#fff;border-radius:999px;padding:8px 13px;font-weight:700;cursor:pointer;transition:.18s}
+  .btn:hover{background:rgba(255,255,255,.22)}
+  .btn.active{background:#e8a33d;border-color:#fff;color:#1d1206}
+  .btn.primary{background:#e8a33d;color:#1d1206}
+  input[type=range]{width:100%;accent-color:#e8a33d}
+  .value{font-weight:800}
+  .check{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;cursor:pointer}
+  #controls{bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;padding:12px;max-width:calc(100vw - 24px)}
+  #hint{bottom:16px;left:16px;padding:10px 13px;font-size:13px;line-height:1.5;max-width:300px}
+  #toast{position:fixed;top:20px;left:50%;transform:translate(-50%,-12px);z-index:30;padding:11px 18px;border-radius:999px;background:rgba(10,16,26,.85);border:1px solid rgba(255,255,255,.2);font-weight:800;opacity:0;pointer-events:none;transition:.25s}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:900px){#rightPanel,#hint{display:none}#brand{max-width:calc(100vw - 32px)}}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div class="panel" id="brand">
+  <h1>🐴 Majestic 3D Horse</h1>
+  <p>Real-time procedural horse built with Three.js. Change gaits, graze, jump and click the horse to make it neigh.</p>
+  <span class="chip"><span class="dot"></span>Current gait: <span id="gaitLabel">Idle</span></span>
+</div>
+
+<div class="panel" id="rightPanel">
+  <div class="section">
+    <h2>Coat</h2>
+    <div class="label">Colour — <span id="coatLabel">Bay</span></div>
+    <div class="row">
+      <button type="button" class="swatch active" data-coat="bay" style="--c:#8A5A30" title="Bay" aria-label="Bay"></button>
+      <button type="button" class="swatch" data-coat="black" style="--c:#232326" title="Black" aria-label="Black"></button>
+      <button type="button" class="swatch" data-coat="chestnut" style="--c:#A35B28" title="Chestnut" aria-label="Chestnut"></button>
+      <button type="button" class="swatch" data-coat="grey" style="--c:#A8A8AC" title="Grey" aria-label="Grey"></button>
+      <button type="button" class="swatch" data-coat="palomino" style="--c:#D9AE62" title="Palomino" aria-label="Palomino"></button>
+      <button type="button" class="swatch" data-coat="white" style="--c:#E6DFD2" title="White" aria-label="White"></button>
+      <button type="button" class="swatch" data-coat="appaloosa" style="--c:#8A5A30" title="Appaloosa" aria-label="Appaloosa"></button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Speed</h2>
+    <input type="range" id="speedRange" min="0.5" max="2" step="0.1" value="1">
+    <div class="label">Multiplier: <span class="value" id="speedValue">1.0×</span></div>
+  </div>
+
+  <div class="section">
+    <h2>Camera</h2>
+    <div class="row">
+      <button class="btn" data-view="front">Front</button>
+      <button class="btn" data-view="side">Side</button>
+      <button class="btn" data-view="top">Top</button>
+      <button class="btn" data-view="reset">Reset</button>
+    </div>
+    <label class="check"><input type="checkbox" id="followCam"> Follow horse</label>
+    <label class="check"><input type="checkbox" id="autoRotate"> Auto-rotate camera</label>
+  </div>
+
+  <div class="section">
+    <h2>Environment</h2>
+    <div class="row">
+      <button class="btn active" data-env="day">Day</button>
+      <button class="btn" data-env="sunset">Sunset</button>
+      <button class="btn" data-env="night">Night</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="controls">
+  <button class="btn active" data-gait="idle">😴 Idle</button>
+  <button class="btn" data-gait="walk">🚶 Walk</button>
+  <button class="btn" data-gait="trot">🐎 Trot</button>
+  <button class="btn" data-gait="canter">🌿 Canter</button>
+  <button class="btn" data-gait="gallop">🔥 Gallop</button>
+  <button class="btn" data-gait="graze">🌾 Graze</button>
+  <button class="btn primary" id="btnNeigh">📣 Neigh</button>
+  <button class="btn primary" id="btnJump">⬆ Jump</button>
+</div>
+
+<div class="panel" id="hint">Drag to orbit • Scroll to zoom • Click the horse<br>Keys: <b>1–5</b> gaits, <b>G</b> graze, <b>N</b> neigh, <b>Space</b> jump</div>
+<div id="toast">Neigh! 🐴</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---------- Renderer / Scene / Camera ---------- */
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87bfe0);
+scene.fog = new THREE.Fog(0x87bfe0, 25, 70);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(6.5, 3.2, 6.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.2, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 2.5;
+controls.maxDistance = 22;
+controls.autoRotateSpeed = 1.4;
+
+/* ---------- Lights ---------- */
+const hemi = new THREE.HemisphereLight(0xbfe3ff, 0x6a5a3a, 0.75);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.0);
+sun.position.set(9, 14, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 40;
+sun.shadow.camera.left = -14;
+sun.shadow.camera.right = 14;
+sun.shadow.camera.top = 14;
+sun.shadow.camera.bottom = -14;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+
+const fill = new THREE.DirectionalLight(0xdfeaff, 0.35);
+fill.position.set(-8, 6, -6);
+scene.add(fill);
+
+/* ---------- Procedural textures ---------- */
+function makeCanvasTexture(size, draw) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  draw(ctx, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCoatTexture(def) {
+  return makeCanvasTexture(512, (ctx, s) => {
+    ctx.fillStyle = def.base;
+    ctx.fillRect(0, 0, s, s);
+    const grad = ctx.createLinearGradient(0, 0, 0, s);
+    grad.addColorStop(0, 'rgba(0,0,0,0.20)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.05)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.22)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 2600; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.08)';
+      ctx.fillRect(Math.random() * s, Math.random() * s, 2 + Math.random() * 3, 2 + Math.random() * 3);
+    }
+    if (def.spotted) {
+      for (let i = 0; i < 18; i++) {
+        ctx.fillStyle = 'rgba(245,240,230,0.92)';
+        ctx.beginPath();
+        ctx.ellipse(Math.random() * s, Math.random() * s, 22 + Math.random() * 38, 18 + Math.random() * 28, Math.random() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+}
+
+function createGrassTexture() {
+  const tex = makeCanvasTexture(512, (ctx, s) => {
+    ctx.fillStyle = '#5f9e3f';
+    ctx.fillRect(0, 0, s, s);
+    const greens = ['#4f8f35', '#6fb34a', '#558f36', '#7cc052', '#4a8430'];
+    for (let i = 0; i < 5000; i++) {
+      ctx.strokeStyle = greens[Math.floor(Math.random() * greens.length)];
+      ctx.lineWidth = 2;
+      const x = Math.random() * s, y = Math.random() * s;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (Math.random() * 4 - 2), y - 6 - Math.random() * 8);
+      ctx.stroke();
+    }
+  });
+  tex.repeat.set(20, 20);
+  return tex;
+}
+
+function createDirtTexture() {
+  const tex = makeCanvasTexture(512, (ctx, s) => {
+    ctx.fillStyle = '#c2a878';
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 3000; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(120,90,50,0.18)' : 'rgba(255,240,200,0.15)';
+      ctx.fillRect(Math.random() * s, Math.random() * s, 3, 3);
+    }
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = 'rgba(90,70,40,0.25)';
+      ctx.beginPath();
+      ctx.arc(Math.random() * s, Math.random() * s, 4 + Math.random() * 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  tex.repeat.set(8, 8);
+  return tex;
+}
+
+/* ---------- Materials ---------- */
+const COATS = {
+  bay:       { name: 'Bay',       base: '#8A5A30', mane: '#2A1A0E' },
+  black:     { name: 'Black',     base: '#232326', mane: '#0F0F10' },
+  chestnut:  { name: 'Chestnut',  base: '#A35B28', mane: '#3D2210' },
+  grey:      { name: 'Grey',      base: '#A8A8AC', mane: '#6E6E73' },
+  palomino:  { name: 'Palomino',  base: '#D9AE62', mane: '#F7E8C3' },
+  white:     { name: 'White',     base: '#E6DFD2', mane: '#D9CFC0' },
+  appaloosa: { name: 'Appaloosa', base: '#8A5A30', mane: '#2A1A0E', spotted: true }
+};
+
+const bodyMat = new THREE.MeshStandardMaterial({ map: createCoatTexture(COATS.bay), roughness: 0.62, metalness: 0.04 });
+const maneMat = new THREE.MeshStandardMaterial({ color: COATS.bay.mane, roughness: 0.85, metalness: 0 });
+const hoofMat = new THREE.MeshStandardMaterial({ color: 0x2a211c, roughness: 0.45, metalness: 0.15 });
+const leatherMat = new THREE.MeshStandardMaterial({ color: 0x7a4423, roughness: 0.55, metalness: 0.05 });
+const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.15, metalness: 0.6 });
+const noseMat = new THREE.MeshStandardMaterial({ color: 0x6B4A3A, roughness: 0.5 });
+const darkMat = new THREE.MeshStandardMaterial({ color: 0x1c1512, roughness: 0.6 });
+const woodMat = new THREE.MeshStandardMaterial({ color: 0x8a5f35, roughness: 0.85 });
+
+function addMesh(parent, geometry, material, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) {
+  const m = new THREE.Mesh(geometry, material);
+  m.position.set(x, y, z);
+  m.scale.set(sx, sy, sz);
+  parent.add(m);
+  return m;
+}
+
+/* ---------- Environment ---------- */
+const ground = new THREE.Mesh(new THREE.CircleGeometry(38, 64), new THREE.MeshStandardMaterial({ map: createGrassTexture(), roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const arena = new THREE.Mesh(new THREE.CircleGeometry(8.4, 64), new THREE.MeshStandardMaterial({ map: createDirtTexture(), roughness: 1 }));
+arena.rotation.x = -Math.PI / 2;
+arena.position.y = 0.01;
+arena.receiveShadow = true;
+scene.add(arena);
+
+// Fence
+[0.55, 1.05].forEach(h => {
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(8.5, 0.035, 8, 80), woodMat);
+  rail.rotation.x = Math.PI / 2;
+  rail.position.y = h;
+  rail.castShadow = true;
+  scene.add(rail);
+});
+for (let i = 0; i < 24; i++) {
+  const a = (i / 24) * Math.PI * 2;
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.15, 10), woodMat);
+  post.position.set(Math.cos(a) * 8.5, 0.575, Math.sin(a) * 8.5);
+  post.castShadow = true;
+  scene.add(post);
+}
+
+// Hay bale at centre
+const hayGroup = new THREE.Group();
+const hay = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.9, 20), new THREE.MeshStandardMaterial({ color: 0xD9B45B, roughness: 1 }));
+hay.rotation.z = Math.PI / 2;
+hay.position.y = 0.38;
+hay.castShadow = true;
+hayGroup.add(hay);
+[-0.25, 0.25].forEach(x => {
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.02, 8, 24), new THREE.MeshStandardMaterial({ color: 0x8a6a2a, roughness: 0.8 }));
+  band.rotation.y = Math.PI / 2;
+  band.position.set(x, 0.38, 0);
+  hayGroup.add(band);
+});
+scene.add(hayGroup);
+
+function createTree(x, z, scale = 1) {
+  const group = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.6, 10), new THREE.MeshStandardMaterial({ color: 0x6b4428, roughness: 0.9 }));
+  trunk.position.y = 0.8;
+  trunk.castShadow = true;
+  group.add(trunk);
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x3d7a2f, roughness: 0.9, flatShading: true });
+  [[0, 2.3, 0, 1.15], [0.7, 1.9, 0.2, 0.75], [-0.7, 1.95, -0.2, 0.7], [0.2, 2.7, -0.3, 0.65]].forEach(p => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(p[3], 12, 10), leafMat);
+    m.position.set(p[0], p[1], p[2]);
+    m.castShadow = true;
+    group.add(m);
+  });
+  group.position.set(x, 0, z);
+  group.scale.setScalar(scale);
+  scene.add(group);
+}
+[[-14, -10, 1.2], [14, -12, 1.0], [-16, 6, 1.3], [16, 8, 0.9], [-10, 15, 1.1], [12, 16, 1.25], [-20, 0, 1.4], [20, -4, 1.1], [0, -18, 1.3], [-6, -16, 0.9]].forEach(p => createTree(p[0], p[1], p[2]));
+
+// Rocks
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x8b8b8b, roughness: 1, flatShading: true });
+for (let i = 0; i < 12; i++) {
+  const a = Math.random() * Math.PI * 2;
+  const r = 10 + Math.random() * 16;
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.25 + Math.random() * 0.4), rockMat);
+  rock.position.set(Math.cos(a) * r, 0.2, Math.sin(a) * r);
+  rock.rotation.set(Math.random(), Math.random(), Math.random());
+  rock.castShadow = true;
+  scene.add(rock);
+}
+
+// Grass tufts
+const tuftGeo = new THREE.ConeGeometry(0.09, 0.38, 6);
+const tuftMat = new THREE.MeshStandardMaterial({ color: 0x4f8f35, roughness: 1 });
+for (let i = 0; i < 120; i++) {
+  const a = Math.random() * Math.PI * 2;
+  const r = 9 + Math.random() * 22;
+  const tuft = new THREE.Mesh(tuftGeo, tuftMat);
+  tuft.position.set(Math.cos(a) * r, 0.18, Math.sin(a) * r);
+  tuft.rotation.y = Math.random() * Math.PI;
+  tuft.scale.setScalar(0.8 + Math.random() * 0.8);
+  scene.add(tuft);
+}
+
+// Flowers
+const flowerColors = [0xff5b7f, 0xffd166, 0x9b5de5, 0xffffff, 0xff8fab];
+const stemMat = new THREE.MeshStandardMaterial({ color: 0x3d7a2f, roughness: 1 });
+for (let i = 0; i < 35; i++) {
+  const a = Math.random() * Math.PI * 2;
+  const r = 9 + Math.random() * 18;
+  const g = new THREE.Group();
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 6), stemMat);
+  stem.position.y = 0.14;
+  g.add(stem);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshStandardMaterial({ color: flowerColors[i % flowerColors.length], roughness: 0.8 }));
+  head.position.y = 0.3;
+  g.add(head);
+  g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+  scene.add(g);
+}
+
+// Clouds
+const clouds = [];
+function createCloud(x, y, z, scale) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1

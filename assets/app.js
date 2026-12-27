@@ -34,6 +34,7 @@ const state = {
 const CHAMPION_KEYS = [
   { batch: "X", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo (X)", note: "Fastest overall (1M ctx, 0 retries)" },
   { batch: "Y", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-forge (Y)", note: "glimmer-forge v0.1.1 (1M ctx, 75.4 t/s avg decode)" },
+  { batch: "AD", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · Forge 0.2.5 Unsloth+LoRA (AD)", note: "Forge 0.2.5 + Unsloth + F16 LoRA (1M ctx, 5.45m avg, 86.8 t/s, 0 retries)" },
   { batch: "Z", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo Unsloth (Z)", note: "glimmer-turbo-win (2026-12-25) + Unsloth UD-Q4_K_XL (1M ctx)" },
   { batch: "AA", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo INT4 12-25 (AA)", note: "New fastest overall: 3.84m avg (2026-12-25 INT4-Q4_K, 1M ctx)" },
   { batch: "AB", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo INT4 12-25 r2 (AB)", note: "4.08m avg · 4,070 t/s prefill (2026-12-25 r2 INT4-Q4_K)" },
@@ -59,9 +60,9 @@ function hwPill(hw) {
 
 function runtimePill(rt) {
   const low = (rt || "").toLowerCase();
+  if (low.includes("forge")) return `<span class="pill" style="background:rgba(244,114,182,0.18);border:1px solid #f472b6;color:#fbcfe8">${esc(rt)}</span>`;
   if (low.includes("unsloth")) return `<span class="pill" style="background:rgba(250,204,21,0.18);border:1px solid #facc15;color:#fef08a">${esc(rt)}</span>`;
   if (low.includes("glimmer-turbo")) return `<span class="pill pill-turbo">${esc(rt)}</span>`;
-  if (low.includes("glimmer-forge")) return `<span class="pill" style="background:rgba(244,114,182,0.18);border:1px solid #f472b6;color:#fbcfe8">${esc(rt)}</span>`;
   if (low.includes("nemochonk ultra")) return `<span class="pill" style="background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fecaca">${esc(rt)}</span>`;
   if (low.includes("nemochonk")) return `<span class="pill" style="background:rgba(251,146,60,0.18);border:1px solid #fb923c;color:#fed7aa">${esc(rt)}</span>`;
   if (low.includes("strata")) return `<span class="pill pill-3090">${esc(rt)}</span>`;
@@ -109,7 +110,7 @@ function getChampionGroups() {
 
 function getCleanLowGroups() {
   // All clean reasoning=low groups on ANT/GOOGL/NVDA
-  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC"]);
+  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD"]);
   const map = new Map();
   for (const r of DATA.runs) {
     if (!cleanBatches.has(r.batch) || r.reasoning !== "low") continue;
