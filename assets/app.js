@@ -17,6 +17,8 @@ let DATA = null;
 const state = {
   view: "overview",
   paradoxX: "tokens",          // 'tokens' | 'tps'
+  paradoxHw: "all",            // 'all' | 'RTX 5090' | 'RTX 3090'
+  paradoxModel: "all",         // 'all' | 'Muse' | 'Qwen4' | 'Qwen3.8' | 'NemoChonk'
   agenticHw: "all",            // 'all' | 'RTX 5090' | 'RTX 3090'
   agenticModel: "all",         // 'all' | 'Muse' | 'Qwen4' | 'Qwen3.8' | 'NemoChonk'
   agenticScope: "champions",   // 'champions' | 'clean_low'
@@ -136,7 +138,12 @@ function getCleanLowGroups() {
 
 // ---------- VIEW 1: OVERVIEW ----------
 function renderOverview() {
-  const champions = getChampionGroups();
+  const allChampions = getChampionGroups();
+  const champions = allChampions.filter(c => {
+    if (state.paradoxHw !== "all" && c.hw !== state.paradoxHw) return false;
+    if (state.paradoxModel !== "all" && (c.family || "").toLowerCase() !== state.paradoxModel.toLowerCase()) return false;
+    return true;
+  });
   const app = document.getElementById("app");
   app.innerHTML = `
     <section class="page-hero">
@@ -188,6 +195,22 @@ function renderOverview() {
           <span class="filter-label">X-Axis</span>
           <button class="seg-btn ${state.paradoxX === "tokens" ? "active" : ""}" data-paradox-x="tokens">Output Tokens (K)</button>
           <button class="seg-btn ${state.paradoxX === "tps" ? "active" : ""}" data-paradox-x="tps">Decode Speed (tok/s)</button>
+        </div>
+      </div>
+      <div class="toolbar" style="margin-bottom:14px">
+        <div class="filter-group">
+          <span class="filter-label">GPU</span>
+          <button class="seg-btn ${state.paradoxHw === "all" ? "active" : ""}" data-paradox-hw="all">All GPUs</button>
+          <button class="seg-btn ${state.paradoxHw === "RTX 5090" ? "active" : ""}" data-paradox-hw="RTX 5090">RTX 5090</button>
+          <button class="seg-btn ${state.paradoxHw === "RTX 3090" ? "active" : ""}" data-paradox-hw="RTX 3090">RTX 3090</button>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Model</span>
+          <button class="seg-btn ${state.paradoxModel === "all" ? "active" : ""}" data-paradox-model="all">All Models</button>
+          <button class="seg-btn ${state.paradoxModel === "Muse" ? "active" : ""}" data-paradox-model="Muse">Muse-Glimmer</button>
+          <button class="seg-btn ${state.paradoxModel === "Qwen4" ? "active" : ""}" data-paradox-model="Qwen4">Qwen4</button>
+          <button class="seg-btn ${state.paradoxModel === "Qwen3.8" ? "active" : ""}" data-paradox-model="Qwen3.8">Qwen3.8</button>
+          <button class="seg-btn ${state.paradoxModel === "NemoChonk" ? "active" : ""}" data-paradox-model="NemoChonk">NemoChonk</button>
         </div>
       </div>
       <div class="chart-wrap tall"><canvas id="paradoxChart"></canvas></div>
@@ -280,7 +303,7 @@ function renderOverview() {
       <div class="panel-header">
         <div>
           <div class="panel-title">Curated Champions Matrix (Clean <code>reasoning_effort=low</code>, ANT / GOOGL / NVDA)</div>
-          <div class="panel-sub">One verified representative per hardware, runtime, and model family. Click <strong>Agentic Pipeline</strong> to inspect all ${DATA.meta.counts.runs} runs.</div>
+          <div class="panel-sub">One verified representative per hardware, runtime, and model family (showing ${champions.length} of ${allChampions.length}). Click <strong>Agentic Pipeline</strong> to inspect all ${DATA.meta.counts.tradingagents} runs.</div>
         </div>
       </div>
       <div class="table-wrap">
@@ -325,6 +348,20 @@ function renderOverview() {
   app.querySelectorAll("[data-paradox-x]").forEach(btn => {
     btn.addEventListener("click", () => {
       state.paradoxX = btn.dataset.paradoxX;
+      renderOverview();
+    });
+  });
+
+  app.querySelectorAll("[data-paradox-hw]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.paradoxHw = btn.dataset.paradoxHw;
+      renderOverview();
+    });
+  });
+
+  app.querySelectorAll("[data-paradox-model]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.paradoxModel = btn.dataset.paradoxModel;
       renderOverview();
     });
   });
