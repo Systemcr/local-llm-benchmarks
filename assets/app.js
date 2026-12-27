@@ -10,7 +10,7 @@ import {
   renderEffortTaxChart,
   renderLlamaBenchCharts,
   renderArenaCharts
-} from "./charts.js?v=20261227-ah2";
+} from "./charts.js?v=20261227-ah3";
 
 let DATA = null;
 
@@ -19,8 +19,10 @@ const state = {
   paradoxX: "tokens",          // 'tokens' | 'tps'
   paradoxHw: "all",            // 'all' | 'RTX 5090' | 'RTX 3090'
   paradoxModel: "all",         // 'all' | 'Muse' | 'Qwen4' | 'Qwen3.8' | 'NemoChonk'
+  paradoxRuntime: "all",       // 'all' | 'glimmer-turbo' | 'glimmer-forge' | 'Strata' | 'llama.cpp'
   agenticHw: "all",            // 'all' | 'RTX 5090' | 'RTX 3090'
   agenticModel: "all",         // 'all' | 'Muse' | 'Qwen4' | 'Qwen3.8' | 'NemoChonk'
+  agenticRuntime: "all",       // 'all' | 'glimmer-turbo' | 'glimmer-forge' | 'Strata' | 'llama.cpp'
   agenticScope: "champions",   // 'champions' | 'clean_low'
   agenticMetric: "wall_min",   // 'wall_min' | 'tg_tps' | 'output_tokens' | 'pp_tps'
   arenaSuite: "horse",         // 'horse' | 'thoroughbench' | 'voxel'
@@ -63,6 +65,14 @@ function hwPill(hw) {
   return hw === "RTX 5090"
     ? `<span class="pill pill-5090">5090</span>`
     : `<span class="pill pill-3090">3090</span>`;
+}
+
+function runtimeEngine(rt) {
+  const low = (rt || "").toLowerCase();
+  if (low.includes("glimmer-turbo")) return "glimmer-turbo";
+  if (low.includes("forge")) return "glimmer-forge";
+  if (low.includes("strata") || low.includes("nemochonk")) return "Strata";
+  return "llama.cpp";
 }
 
 function runtimePill(rt) {
@@ -142,6 +152,7 @@ function renderOverview() {
   const champions = allChampions.filter(c => {
     if (state.paradoxHw !== "all" && c.hw !== state.paradoxHw) return false;
     if (state.paradoxModel !== "all" && (c.family || "").toLowerCase() !== state.paradoxModel.toLowerCase()) return false;
+    if (state.paradoxRuntime !== "all" && runtimeEngine(c.runtime) !== state.paradoxRuntime) return false;
     return true;
   });
   const app = document.getElementById("app");
@@ -211,6 +222,14 @@ function renderOverview() {
           <button class="seg-btn ${state.paradoxModel === "Qwen4" ? "active" : ""}" data-paradox-model="Qwen4">Qwen4</button>
           <button class="seg-btn ${state.paradoxModel === "Qwen3.8" ? "active" : ""}" data-paradox-model="Qwen3.8">Qwen3.8</button>
           <button class="seg-btn ${state.paradoxModel === "NemoChonk" ? "active" : ""}" data-paradox-model="NemoChonk">NemoChonk</button>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Inference</span>
+          <button class="seg-btn ${state.paradoxRuntime === "all" ? "active" : ""}" data-paradox-rt="all">All</button>
+          <button class="seg-btn ${state.paradoxRuntime === "glimmer-turbo" ? "active" : ""}" data-paradox-rt="glimmer-turbo">glimmer-turbo</button>
+          <button class="seg-btn ${state.paradoxRuntime === "glimmer-forge" ? "active" : ""}" data-paradox-rt="glimmer-forge">glimmer-forge</button>
+          <button class="seg-btn ${state.paradoxRuntime === "Strata" ? "active" : ""}" data-paradox-rt="Strata">Strata</button>
+          <button class="seg-btn ${state.paradoxRuntime === "llama.cpp" ? "active" : ""}" data-paradox-rt="llama.cpp">llama.cpp</button>
         </div>
       </div>
       <div class="chart-wrap tall"><canvas id="paradoxChart"></canvas></div>
@@ -365,6 +384,13 @@ function renderOverview() {
       renderOverview();
     });
   });
+
+  app.querySelectorAll("[data-paradox-rt]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.paradoxRuntime = btn.dataset.paradoxRt;
+      renderOverview();
+    });
+  });
 }
 
 // ---------- VIEW 2: AGENTIC PIPELINE ----------
@@ -375,6 +401,9 @@ function renderAgentic() {
   }
   if (state.agenticModel !== "all") {
     groups = groups.filter(g => (g.family || "").toLowerCase() === state.agenticModel.toLowerCase());
+  }
+  if (state.agenticRuntime !== "all") {
+    groups = groups.filter(g => runtimeEngine(g.runtime) === state.agenticRuntime);
   }
 
   const sortAsc = state.agenticMetric === "wall_min" || state.agenticMetric === "output_tokens";
@@ -417,6 +446,14 @@ function renderAgentic() {
         <button class="seg-btn ${state.agenticModel === "NemoChonk" ? "active" : ""}" data-model="NemoChonk">NemoChonk</button>
       </div>
       <div class="filter-group">
+        <span class="filter-label">Inference</span>
+        <button class="seg-btn ${state.agenticRuntime === "all" ? "active" : ""}" data-rt="all">All</button>
+        <button class="seg-btn ${state.agenticRuntime === "glimmer-turbo" ? "active" : ""}" data-rt="glimmer-turbo">glimmer-turbo</button>
+        <button class="seg-btn ${state.agenticRuntime === "glimmer-forge" ? "active" : ""}" data-rt="glimmer-forge">glimmer-forge</button>
+        <button class="seg-btn ${state.agenticRuntime === "Strata" ? "active" : ""}" data-rt="Strata">Strata</button>
+        <button class="seg-btn ${state.agenticRuntime === "llama.cpp" ? "active" : ""}" data-rt="llama.cpp">llama.cpp</button>
+      </div>
+      <div class="filter-group">
         <span class="filter-label">Metric</span>
         <button class="seg-btn ${state.agenticMetric === "wall_min" ? "active" : ""}" data-metric="wall_min">Wall Time</button>
         <button class="seg-btn ${state.agenticMetric === "tg_tps" ? "active" : ""}" data-metric="tg_tps">Decode t/s</button>
@@ -451,7 +488,7 @@ function renderAgentic() {
       <div class="panel-header">
         <div>
           <div class="panel-title">Filtered Configuration Breakdown (${groups.length} configs)</div>
-          <div class="panel-sub">Sorted by active metric. Full ${DATA.meta.counts.runs}-run raw table (including Batches A, B, C, E) lives in Archive &amp; Methods.</div>
+          <div class="panel-sub">Sorted by active metric. Full ${DATA.meta.counts.tradingagents}-run raw table (including Batches A, B, C, E) lives in Archive &amp; Methods.</div>
         </div>
       </div>
       <div class="table-wrap">
@@ -501,6 +538,7 @@ function renderAgentic() {
   app.querySelectorAll("[data-scope]").forEach(b => b.addEventListener("click", () => { state.agenticScope = b.dataset.scope; renderAgentic(); }));
   app.querySelectorAll("[data-hw]").forEach(b => b.addEventListener("click", () => { state.agenticHw = b.dataset.hw; renderAgentic(); }));
   app.querySelectorAll("[data-model]").forEach(b => b.addEventListener("click", () => { state.agenticModel = b.dataset.model; renderAgentic(); }));
+  app.querySelectorAll("[data-rt]").forEach(b => b.addEventListener("click", () => { state.agenticRuntime = b.dataset.rt; renderAgentic(); }));
   app.querySelectorAll("[data-metric]").forEach(b => b.addEventListener("click", () => { state.agenticMetric = b.dataset.metric; renderAgentic(); }));
 }
 
