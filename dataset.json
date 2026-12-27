@@ -512,12 +512,12 @@
       "source": "launcher_replica/run_muse_glimmer_forge_025_unsloth_f16lora.py"
     },
     "AE": {
-      "label": "Muse-Glimmer-1.5-30B \u00b7 Forge 0.2.5 (run2)",
+      "label": "Muse-Glimmer-1.5-30B \u00b7 Forge 0.2.5 (INT4)",
       "when": "2026-12-26 23:20-23:56",
       "context": 1048576,
       "reasoning": "low",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "sampling": "Muse 1.5 recommended (temp 1.0, top_p 0.95, top_k 64, 1M ctx, Option A 417c prompt)",
       "output_cap": "65,536 per call",
       "data": "fresh fetch per run",
@@ -6863,7 +6863,7 @@
       "wall_min": 5.77,
       "outcome": "Rating issued",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "outcome_class": "rating_issued",
       "model_defect": false
     },
@@ -6896,7 +6896,7 @@
       "wall_min": 4.89,
       "outcome": "Rating issued",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "outcome_class": "rating_issued",
       "model_defect": false
     },
@@ -6929,7 +6929,7 @@
       "wall_min": 6.09,
       "outcome": "Rating issued",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "outcome_class": "rating_issued",
       "model_defect": false
     }
@@ -7880,10 +7880,10 @@
       "reasoning_split": false
     },
     {
-      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 run2)",
+      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 INT4)",
       "family": "Muse",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "xhigh",
       "requested": "xhigh",
       "wall_s": 122.44,
@@ -7896,10 +7896,10 @@
       "reasoning_split": false
     },
     {
-      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 run2)",
+      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 INT4)",
       "family": "Muse",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "high",
       "requested": "high",
       "wall_s": 65.94,
@@ -7912,10 +7912,10 @@
       "reasoning_split": false
     },
     {
-      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 run2)",
+      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 INT4)",
       "family": "Muse",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "medium",
       "requested": "medium",
       "wall_s": 51.13,
@@ -7928,10 +7928,10 @@
       "reasoning_split": false
     },
     {
-      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 run2)",
+      "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 INT4)",
       "family": "Muse",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "low",
       "requested": "low",
       "wall_s": 30.14,
@@ -8416,7 +8416,7 @@
     {
       "model": "Muse-Glimmer-1.5-30B",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "xhigh",
       "wall_s": 152.25,
       "tg_tps": 158.4,
@@ -8429,7 +8429,7 @@
     {
       "model": "Muse-Glimmer-1.5-30B",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "high",
       "wall_s": 109.33,
       "tg_tps": 151.4,
@@ -8442,7 +8442,7 @@
     {
       "model": "Muse-Glimmer-1.5-30B",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "medium",
       "wall_s": 64.73,
       "tg_tps": 175.8,
@@ -8455,7 +8455,7 @@
     {
       "model": "Muse-Glimmer-1.5-30B",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "low",
       "wall_s": 30.39,
       "tg_tps": 234.3,
@@ -8974,7 +8974,7 @@
     {
       "model": "Muse-Glimmer-1.5-30B",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "xhigh",
       "wall_s": 215.45,
       "tg_tps": 142.2,
@@ -8988,7 +8988,7 @@
     {
       "model": "Muse-Glimmer-1.5-30B",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "high",
       "wall_s": 164.2,
       "tg_tps": 142.6,
@@ -9002,7 +9002,7 @@
     {
       "model": "Muse-Glimmer-1.5-30B",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "medium",
       "wall_s": 58.88,
       "tg_tps": 174.1,
@@ -9016,7 +9016,7 @@
     {
       "model": "Muse-Glimmer-1.5-30B",
       "hw": "RTX 3090",
-      "runtime": "Forge 0.2.5 (run2)",
+      "runtime": "Forge 0.2.5 (INT4)",
       "effort": "low",
       "wall_s": 41.13,
       "tg_tps": 220.5,

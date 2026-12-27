@@ -568,7 +568,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
       const l = (rt || "").toLowerCase();
       if (l.includes("nemochonk ultra")) return "#ef4444";
       if (l.includes("nemochonk")) return "#fb923c";
-      if (l.includes("forge 0.2.5 (run2)")) return "#c084fc";
+      if (l.includes("forge 0.2.5 (int4)")) return "#c084fc";
       if (l.includes("forge 0.2.5")) return "#e879f9";
       if (l.includes("unsloth")) return "#facc15";
       if (l.includes("forge")) return "#f472b6";
@@ -631,7 +631,7 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
     "Muse-Glimmer-1.5-30B (glimmer-turbo)": COLORS.turbo,
     "Muse-Glimmer-1.5-30B (glimmer-forge)": "#f472b6",
     "Muse-Glimmer-1.5-30B (Forge 0.2.5 Unsloth+LoRA)": "#e879f9",
-    "Muse-Glimmer-1.5-30B (Forge 0.2.5 run2)": "#c084fc",
+    "Muse-Glimmer-1.5-30B (Forge 0.2.5 INT4)": "#c084fc",
     "Muse-Glimmer-1.5-30B": COLORS.muse,
     "Qwen4 Strata IQ3_S": COLORS.strata,
     "Qwen4 Q4_K_S": COLORS.rtx5090,

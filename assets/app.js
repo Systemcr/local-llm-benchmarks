@@ -36,7 +36,7 @@ const CHAMPION_KEYS = [
   { batch: "X", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo (X)", note: "Fastest overall (1M ctx, 0 retries)" },
   { batch: "Y", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-forge (Y)", note: "glimmer-forge v0.1.1 (1M ctx, 75.4 t/s avg decode)" },
   { batch: "AD", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · Forge 0.2.5 Unsloth+LoRA", note: "Forge 0.2.5 + Unsloth + F16 LoRA (1M ctx, 5.45m avg, 86.8 t/s, 0 retries)" },
-  { batch: "AE", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · Forge 0.2.5 (run2)", note: "Forge 0.2.5 run2 (1M ctx, 5.59m avg, 87.3 t/s, 12/12 valid 3D)" },
+  { batch: "AE", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · Forge 0.2.5 (INT4)", note: "Forge 0.2.5 INT4 (1M ctx, 5.59m avg, 87.3 t/s, 12/12 valid 3D)" },
   { batch: "Z", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo Unsloth (Z)", note: "glimmer-turbo-win (2026-12-25) + Unsloth UD-Q4_K_XL (1M ctx)" },
   { batch: "AA", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo INT4 12-25 (AA)", note: "New fastest overall: 3.84m avg (2026-12-25 INT4-Q4_K, 1M ctx)" },
   { batch: "AB", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo INT4 12-25 r2 (AB)", note: "4.08m avg · 4,070 t/s prefill (2026-12-25 r2 INT4-Q4_K)" },
