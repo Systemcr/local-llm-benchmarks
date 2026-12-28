@@ -37,6 +37,7 @@ const state = {
 
 // Curated champion configurations (1 clean representative per hardware/runtime/model family, reasoning=low, ANT/GOOGL/NVDA)
 const CHAMPION_KEYS = [
+  { batch: "AK", model: "Qwen4-35B-A3B", shortLabel: "[3090] Qwen4 Strata UD3.5 Q6_K_XL (AK)", note: "Strata 0.1.94 + MTP UD3.5 Q6_K_XL (192K ctx, 18.96m avg, 157.5 t/s decode, 6,228 t/s prefill, 4 retries, 0 claims)" },
   { batch: "AJ", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.8.0 (UD-Q5_K_L)", note: "glimmer-turbo-win 0.8.0 UD-Q5_K_L (256K ctx, 1 slot, 6.26m avg, 115.5 t/s decode, 4,059 t/s prefill, 1 retry, 12/12 valid 3D)" },
   { batch: "AI", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.8.0 (UD-Q5_K_M)", note: "glimmer-turbo-win 0.8.0 UD-Q5_K_M (256K ctx, 1 slot, 6.24m avg, 119.1 t/s decode, 4,464 t/s prefill, 12/12 valid 3D)" },
   { batch: "AH", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.8.0 (UD-IQ4_XS)", note: "glimmer-turbo-win 0.8.0 UD-IQ4_XS (1M ctx, 5.76m avg, 3,232 t/s prefill, 0 retries, 12/12 valid 3D)" },
@@ -132,7 +133,7 @@ function getChampionGroups() {
 
 function getCleanLowGroups() {
   // All clean reasoning=low groups on ANT/GOOGL/NVDA
-  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ"]);
+  const cleanBatches = new Set(["D", "F", "G", "H", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK"]);
   const map = new Map();
   for (const r of DATA.runs) {
     if (!cleanBatches.has(r.batch) || r.reasoning !== "low") continue;

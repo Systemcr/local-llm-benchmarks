@@ -7533,7 +7533,7 @@
     {
       "batch": "AK",
       "model": "Qwen4-35B-A3B",
-      "family": "Qwen",
+      "family": "Qwen4",
       "quant": "UD3.5 Q6_K_XL",
       "file_gib": 21.5,
       "ticker": "GOOGL",
@@ -7566,7 +7566,7 @@
     {
       "batch": "AK",
       "model": "Qwen4-35B-A3B",
-      "family": "Qwen",
+      "family": "Qwen4",
       "quant": "UD3.5 Q6_K_XL",
       "file_gib": 21.5,
       "ticker": "ANT",
@@ -7599,7 +7599,7 @@
     {
       "batch": "AK",
       "model": "Qwen4-35B-A3B",
-      "family": "Qwen",
+      "family": "Qwen4",
       "quant": "UD3.5 Q6_K_XL",
       "file_gib": 21.5,
       "ticker": "NVDA",
