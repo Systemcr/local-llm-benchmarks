@@ -30,7 +30,7 @@ const state = {
   arenaHw: "all",
   arenaModel: "all",
   arenaRuntime: "all",
-  arenaSort: "tg_tps",         // 'tg_tps' | 'wall_s' | 'tokens' | 'lines' | 'effort'
+  arenaSort: "latest",         // 'latest' | 'tg_tps' | 'wall_s' | 'tokens' | 'lines' | 'effort'
   arenaSortDir: "desc",        // 'desc' | 'asc'
   compareList: [],             // up to 2 demo items for side-by-side modal
   archiveSuite: "runs",        // 'runs' | 'horse' | 'thoroughbench' | 'voxel' | 'llama_bench'
@@ -686,10 +686,14 @@ function renderArena3D() {
     return true;
   });
 
+  const getIdx = item => Number(String(item._id || "").split("_")[1]) || 0;
   const dir = state.arenaSortDir === "asc" ? 1 : -1;
   const sortKey = state.arenaSort;
   const sorted = [...filtered].sort((a, b) => {
-    // Keep invalid/empty entries at the bottom regardless of direction
+    if (sortKey === "latest") {
+      return (getIdx(a) - getIdx(b)) * dir;
+    }
+    // Keep invalid/empty entries at the bottom when sorting by performance metrics
     if (a.valid_html !== b.valid_html) return a.valid_html ? -1 : 1;
     let av = sortKey === "effort" ? (EFFORT_RANK[a.effort] ?? -1) : a[sortKey];
     let bv = sortKey === "effort" ? (EFFORT_RANK[b.effort] ?? -1) : b[sortKey];
@@ -761,6 +765,7 @@ function renderArena3D() {
         <div class="filter-group">
           <label class="filter-label" for="arenaSortSelect">Sort</label>
           <select id="arenaSortSelect" class="select-input">
+            <option value="latest" ${state.arenaSort === "latest" ? "selected" : ""}>Run Order (Latest → Oldest)</option>
             <option value="tg_tps" ${state.arenaSort === "tg_tps" ? "selected" : ""}>Decode t/s</option>
             <option value="wall_s" ${state.arenaSort === "wall_s" ? "selected" : ""}>Wall Time (s)</option>
             <option value="tokens" ${state.arenaSort === "tokens" ? "selected" : ""}>Tokens</option>
