@@ -636,10 +636,12 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
     return;
   }
 
-  // Horse Frontier (31 runs): compare key models across efforts
+  // Horse Frontier: compare key models across efforts
   const validItems = items.filter(i => i.valid_html && i.effort !== "on (no levels)");
-  const models = [...new Set(validItems.map(i => i.model))].filter(m => !m.includes("Qwen3.8") && !m.includes("Q6_K_XL"));
+  const models = [...new Set(validItems.map(i => i.model))].filter(m => !m.includes("Qwen3.8") && m !== "Qwen4 Q6_K_XL");
   const palette = {
+    "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q4_K_XL)": "#f59e0b",
+    "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q6_K_XL)": "#38bdf8",
     "NemoChonk-Nano-95B-A7B Ultra": "#ef4444",
     "NemoChonk-Nano-95B-A7B Compact": "#fb923c",
     "Muse-Glimmer-1.5-30B (glimmer-turbo)": COLORS.turbo,

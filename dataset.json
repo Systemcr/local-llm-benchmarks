@@ -8,11 +8,11 @@
     },
     "counts": {
       "tradingagents": 205,
-      "horse": 87,
-      "thoroughbench_horse": 64,
-      "voxel_castle": 64,
+      "horse": 91,
+      "thoroughbench_horse": 68,
+      "voxel_castle": 68,
       "llama_bench": 18,
-      "total": 438
+      "total": 450
     }
   },
   "batches": {
@@ -629,6 +629,23 @@
         "NVDA"
       ],
       "source": "launcher_replica/run_qwen4_strata_0194_ud35_q6kxl.py"
+    },
+    "AL": {
+      "label": "Qwen4-35B-A3B \u00b7 Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "when": "2026-12-28 20:54-22:00",
+      "context": 196608,
+      "reasoning": "low",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "sampling": "Qwen4 recommended (temp 0.6, top_p 0.95, top_k 20, 192K int8 KV, mmproj-BF16 GPU CUDA, MTP)",
+      "output_cap": "65,536 per call",
+      "data": "fresh fetch per run",
+      "tickers": [
+        "GOOGL",
+        "ANT",
+        "NVDA"
+      ],
+      "source": "launcher_replica/run_qwen4_strata_0194_ud35_q4kxl.py"
     }
   },
   "runs": [
@@ -9022,6 +9039,70 @@
       "lines": 368,
       "file": "horse_qwen4_strata_0194_ud35_q6kxl_low.html",
       "reasoning_split": false
+    },
+    {
+      "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q4_K_XL)",
+      "family": "Qwen",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "xhigh",
+      "requested": "xhigh",
+      "wall_s": 27.98,
+      "tg_tps": 226.0,
+      "tokens": 5933,
+      "valid_html": true,
+      "finish": "stop",
+      "lines": 292,
+      "file": "horse_qwen4_strata_0194_ud35_q4kxl_xhigh.html",
+      "reasoning_split": false
+    },
+    {
+      "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q4_K_XL)",
+      "family": "Qwen",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "high",
+      "requested": "high",
+      "wall_s": 23.62,
+      "tg_tps": 233.2,
+      "tokens": 5440,
+      "valid_html": true,
+      "finish": "stop",
+      "lines": 343,
+      "file": "horse_qwen4_strata_0194_ud35_q4kxl_high.html",
+      "reasoning_split": false
+    },
+    {
+      "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q4_K_XL)",
+      "family": "Qwen",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "medium",
+      "requested": "medium",
+      "wall_s": 26.96,
+      "tg_tps": 228.0,
+      "tokens": 6128,
+      "valid_html": true,
+      "finish": "stop",
+      "lines": 347,
+      "file": "horse_qwen4_strata_0194_ud35_q4kxl_medium.html",
+      "reasoning_split": false
+    },
+    {
+      "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q4_K_XL)",
+      "family": "Qwen",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "low",
+      "requested": "low",
+      "wall_s": 20.03,
+      "tg_tps": 237.0,
+      "tokens": 4678,
+      "valid_html": true,
+      "finish": "stop",
+      "lines": 325,
+      "file": "horse_qwen4_strata_0194_ud35_q4kxl_low.html",
+      "reasoning_split": false
     }
   ],
   "thoroughbench_horse": [
@@ -9855,6 +9936,58 @@
       "lines": 355,
       "valid_html": true,
       "file": "horse_qwen4_strata_0194_ud35_q6kxl_realistic_low.html",
+      "wall_approx": false
+    },
+    {
+      "model": "Qwen4-35B-A3B",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "xhigh",
+      "wall_s": 49.65,
+      "tg_tps": 217.0,
+      "tokens": 10692,
+      "lines": 348,
+      "valid_html": true,
+      "file": "horse_qwen4_strata_0194_ud35_q4kxl_realistic_xhigh.html",
+      "wall_approx": false
+    },
+    {
+      "model": "Qwen4-35B-A3B",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "high",
+      "wall_s": 40.68,
+      "tg_tps": 222.2,
+      "tokens": 8941,
+      "lines": 376,
+      "valid_html": true,
+      "file": "horse_qwen4_strata_0194_ud35_q4kxl_realistic_high.html",
+      "wall_approx": false
+    },
+    {
+      "model": "Qwen4-35B-A3B",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "medium",
+      "wall_s": 50.25,
+      "tg_tps": 219.5,
+      "tokens": 11003,
+      "lines": 354,
+      "valid_html": true,
+      "file": "horse_qwen4_strata_0194_ud35_q4kxl_realistic_medium.html",
+      "wall_approx": false
+    },
+    {
+      "model": "Qwen4-35B-A3B",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "low",
+      "wall_s": 16.9,
+      "tg_tps": 237.1,
+      "tokens": 3944,
+      "lines": 289,
+      "valid_html": true,
+      "file": "horse_qwen4_strata_0194_ud35_q4kxl_realistic_low.html",
       "wall_approx": false
     }
   ],
@@ -10753,6 +10886,62 @@
       "lines": 317,
       "valid_html": true,
       "file": "voxel_qwen4_strata_0194_ud35_q6kxl_low.html",
+      "preview_jpg": null
+    },
+    {
+      "model": "Qwen4-35B-A3B",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "xhigh",
+      "wall_s": 97.17,
+      "tg_tps": 209.3,
+      "speedup_pct": null,
+      "tokens": 20253,
+      "lines": 385,
+      "valid_html": true,
+      "file": "voxel_qwen4_strata_0194_ud35_q4kxl_xhigh.html",
+      "preview_jpg": null
+    },
+    {
+      "model": "Qwen4-35B-A3B",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "high",
+      "wall_s": 40.34,
+      "tg_tps": 222.0,
+      "speedup_pct": null,
+      "tokens": 8869,
+      "lines": 347,
+      "valid_html": true,
+      "file": "voxel_qwen4_strata_0194_ud35_q4kxl_high.html",
+      "preview_jpg": null
+    },
+    {
+      "model": "Qwen4-35B-A3B",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "medium",
+      "wall_s": 88.73,
+      "tg_tps": 217.6,
+      "speedup_pct": null,
+      "tokens": 19233,
+      "lines": 488,
+      "valid_html": true,
+      "file": "voxel_qwen4_strata_0194_ud35_q4kxl_medium.html",
+      "preview_jpg": null
+    },
+    {
+      "model": "Qwen4-35B-A3B",
+      "hw": "RTX 3090",
+      "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
+      "effort": "low",
+      "wall_s": 45.28,
+      "tg_tps": 220.9,
+      "speedup_pct": null,
+      "tokens": 9911,
+      "lines": 381,
+      "valid_html": true,
+      "file": "voxel_qwen4_strata_0194_ud35_q4kxl_low.html",
       "preview_jpg": null
     }
   ],
