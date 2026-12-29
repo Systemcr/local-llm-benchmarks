@@ -28,6 +28,10 @@ const state = {
   arenaSuite: "horse",         // 'horse' | 'thoroughbench' | 'voxel'
   arenaEffort: "all",
   arenaHw: "all",
+  arenaModel: "all",
+  arenaRuntime: "all",
+  arenaSort: "tg_tps",         // 'tg_tps' | 'wall_s' | 'tokens' | 'lines' | 'effort'
+  arenaSortDir: "desc",        // 'desc' | 'asc'
   compareList: [],             // up to 2 demo items for side-by-side modal
   archiveSuite: "runs",        // 'runs' | 'horse' | 'thoroughbench' | 'voxel' | 'llama_bench'
   archiveSearch: "",
@@ -657,6 +661,8 @@ function renderScaling() {
 }
 
 // ---------- VIEW 4: 3D CODE-GEN ARENA ----------
+const EFFORT_RANK = { off: 0, low: 1, medium: 2, high: 3, xhigh: 4, "on (no levels)": 5 };
+
 function getArenaItems() {
   if (state.arenaSuite === "thoroughbench") return DATA.thoroughbench_horse.map((x, idx) => ({ ...x, _id: `tb_${idx}`, suite: "thoroughbench" }));
   if (state.arenaSuite === "voxel") return DATA.voxel_castle.map((x, idx) => ({ ...x, _id: `vx_${idx}`, suite: "voxel" }));
@@ -665,12 +671,35 @@ function getArenaItems() {
 
 function renderArena3D() {
   const allItems = getArenaItems();
+  const modelOptions = [...new Set(allItems.map(i => i.model).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const runtimeOptions = [...new Set(allItems.map(i => i.runtime).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+  // Reset stale dropdown values if switching suites
+  if (state.arenaModel !== "all" && !modelOptions.includes(state.arenaModel)) state.arenaModel = "all";
+  if (state.arenaRuntime !== "all" && !runtimeOptions.includes(state.arenaRuntime)) state.arenaRuntime = "all";
+
   const filtered = allItems.filter(it => {
     if (state.arenaEffort !== "all" && it.effort !== state.arenaEffort) return false;
     if (state.arenaHw !== "all" && it.hw !== state.arenaHw) return false;
+    if (state.arenaModel !== "all" && it.model !== state.arenaModel) return false;
+    if (state.arenaRuntime !== "all" && it.runtime !== state.arenaRuntime) return false;
     return true;
   });
 
+  const dir = state.arenaSortDir === "asc" ? 1 : -1;
+  const sortKey = state.arenaSort;
+  const sorted = [...filtered].sort((a, b) => {
+    // Keep invalid/empty entries at the bottom regardless of direction
+    if (a.valid_html !== b.valid_html) return a.valid_html ? -1 : 1;
+    let av = sortKey === "effort" ? (EFFORT_RANK[a.effort] ?? -1) : a[sortKey];
+    let bv = sortKey === "effort" ? (EFFORT_RANK[b.effort] ?? -1) : b[sortKey];
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    return (av - bv) * dir;
+  });
+
+  const hasFilters = state.arenaEffort !== "all" || state.arenaHw !== "all" || state.arenaModel !== "all" || state.arenaRuntime !== "all";
   const total3d = DATA.horse.length + DATA.thoroughbench_horse.length + DATA.voxel_castle.length;
   const suiteTitle = {
     horse: `Horse Frontier 3D (${DATA.horse.length} Runs · Models × Effort Levels)`,
@@ -683,32 +712,69 @@ function renderArena3D() {
     <section class="page-hero">
       <h1>3D WebGL Code-Gen Arena</h1>
       <p>
-        Unified showcase for all <strong>${total3d} single-shot 3D Three.js/HTML generation runs</strong>. Cards load zero WebGL contexts upfront for instant performance — click any card to launch its live interactive 3D render, or select any 2 cards to compare side-by-side.
+        Unified showcase for all <strong>${total3d} single-shot 3D Three.js/HTML generation runs</strong>. Filter by model, inference runtime, effort, or GPU, and sort descending by performance. Click any card to launch its live interactive 3D render, or select any 2 cards to compare side-by-side.
       </p>
     </section>
 
-    <div class="toolbar">
-      <div class="filter-group">
-        <span class="filter-label">Suite</span>
-        <button class="seg-btn ${state.arenaSuite === "horse" ? "active" : ""}" data-suite="horse">Horse Frontier (${DATA.horse.length})</button>
-        <button class="seg-btn ${state.arenaSuite === "thoroughbench" ? "active" : ""}" data-suite="thoroughbench">ThoroughBench Horse (${DATA.thoroughbench_horse.length})</button>
-        <button class="seg-btn ${state.arenaSuite === "voxel" ? "active" : ""}" data-suite="voxel">Voxel Castle (${DATA.voxel_castle.length})</button>
+    <div class="toolbar toolbar-stack">
+      <div class="toolbar-row">
+        <div class="filter-group">
+          <span class="filter-label">Suite</span>
+          <button class="seg-btn ${state.arenaSuite === "horse" ? "active" : ""}" data-suite="horse">Horse Frontier (${DATA.horse.length})</button>
+          <button class="seg-btn ${state.arenaSuite === "thoroughbench" ? "active" : ""}" data-suite="thoroughbench">ThoroughBench Horse (${DATA.thoroughbench_horse.length})</button>
+          <button class="seg-btn ${state.arenaSuite === "voxel" ? "active" : ""}" data-suite="voxel">Voxel Castle (${DATA.voxel_castle.length})</button>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Effort</span>
+          ${["all", "off", "low", "medium", "high", "xhigh"].map(e =>
+            `<button class="seg-btn ${state.arenaEffort === e ? "active" : ""}" data-effort="${e}">${e === "all" ? "All" : e.toUpperCase()}</button>`
+          ).join("")}
+        </div>
+
+        ${state.arenaSuite === "horse" ? `
+        <div class="filter-group">
+          <span class="filter-label">GPU</span>
+          <button class="seg-btn ${state.arenaHw === "all" ? "active" : ""}" data-hw="all">All</button>
+          <button class="seg-btn ${state.arenaHw === "RTX 5090" ? "active" : ""}" data-hw="RTX 5090">5090</button>
+          <button class="seg-btn ${state.arenaHw === "RTX 3090" ? "active" : ""}" data-hw="RTX 3090">3090</button>
+        </div>` : ""}
       </div>
 
-      <div class="filter-group">
-        <span class="filter-label">Effort</span>
-        ${["all", "off", "low", "medium", "high", "xhigh"].map(e =>
-          `<button class="seg-btn ${state.arenaEffort === e ? "active" : ""}" data-effort="${e}">${e === "all" ? "All" : e.toUpperCase()}</button>`
-        ).join("")}
-      </div>
+      <div class="toolbar-row">
+        <div class="filter-group">
+          <label class="filter-label" for="arenaModelSelect">Model</label>
+          <select id="arenaModelSelect" class="select-input">
+            <option value="all">All Models (${modelOptions.length})</option>
+            ${modelOptions.map(m => `<option value="${esc(m)}" ${state.arenaModel === m ? "selected" : ""}>${esc(m)}</option>`).join("")}
+          </select>
+        </div>
 
-      ${state.arenaSuite === "horse" ? `
-      <div class="filter-group">
-        <span class="filter-label">GPU</span>
-        <button class="seg-btn ${state.arenaHw === "all" ? "active" : ""}" data-hw="all">All</button>
-        <button class="seg-btn ${state.arenaHw === "RTX 5090" ? "active" : ""}" data-hw="RTX 5090">5090</button>
-        <button class="seg-btn ${state.arenaHw === "RTX 3090" ? "active" : ""}" data-hw="RTX 3090">3090</button>
-      </div>` : ""}
+        <div class="filter-group">
+          <label class="filter-label" for="arenaRuntimeSelect">Inference</label>
+          <select id="arenaRuntimeSelect" class="select-input">
+            <option value="all">All Runtimes (${runtimeOptions.length})</option>
+            ${runtimeOptions.map(rt => `<option value="${esc(rt)}" ${state.arenaRuntime === rt ? "selected" : ""}>${esc(rt)}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="arenaSortSelect">Sort</label>
+          <select id="arenaSortSelect" class="select-input">
+            <option value="tg_tps" ${state.arenaSort === "tg_tps" ? "selected" : ""}>Decode t/s</option>
+            <option value="wall_s" ${state.arenaSort === "wall_s" ? "selected" : ""}>Wall Time (s)</option>
+            <option value="tokens" ${state.arenaSort === "tokens" ? "selected" : ""}>Tokens</option>
+            <option value="lines" ${state.arenaSort === "lines" ? "selected" : ""}>Lines of Code</option>
+            <option value="effort" ${state.arenaSort === "effort" ? "selected" : ""}>Effort Level</option>
+          </select>
+          <button class="seg-btn active" id="arenaSortDirBtn" type="button" title="Toggle sort direction">${state.arenaSortDir === "desc" ? "↓ Desc" : "↑ Asc"}</button>
+        </div>
+
+        <div class="filter-group" style="margin-left:auto">
+          <span class="panel-sub" style="margin-top:0">Showing <strong>${sorted.length}</strong> of ${allItems.length} runs</span>
+          ${hasFilters ? `<button class="ghost-btn" id="arenaResetBtn" type="button">Reset</button>` : ""}
+        </div>
+      </div>
     </div>
 
     <div class="grid-2">
@@ -716,7 +782,7 @@ function renderArena3D() {
         <div class="panel-header">
           <div>
             <div class="panel-title">${state.arenaSuite === "thoroughbench" ? "Token Output by Effort" : "Decode Speed by Effort (tok/s)"}</div>
-            <div class="panel-sub">${suiteTitle}</div>
+            <div class="panel-sub">${suiteTitle}${hasFilters ? ` · Filtered (${sorted.length})` : ""}</div>
           </div>
         </div>
         <div class="chart-wrap short"><canvas id="arenaSpeedChart"></canvas></div>
@@ -747,7 +813,7 @@ function renderArena3D() {
     ` : ""}
 
     <div class="arena-grid">
-      ${filtered.map(it => {
+      ${sorted.map(it => {
         const label = `${it.model} · ${it.effort.toUpperCase()}`;
         const isSel = state.compareList.some(c => c.file === it.file);
         const speedStr = it.tg_tps != null ? `${it.tg_tps.toFixed(1)} t/s` : "—";
@@ -787,18 +853,35 @@ function renderArena3D() {
         `;
       }).join("")}
     </div>
+    ${sorted.length === 0 ? `<div class="callout warn" style="margin-top:16px">No runs match the active filters. Click <strong>Reset</strong> to show all ${allItems.length} runs.</div>` : ""}
   `;
 
-  renderArenaCharts("arenaSpeedChart", "arenaWallChart", state.arenaSuite, allItems);
+  renderArenaCharts("arenaSpeedChart", "arenaWallChart", state.arenaSuite, hasFilters ? sorted : allItems);
 
   app.querySelectorAll("[data-suite]").forEach(b => b.addEventListener("click", () => {
     state.arenaSuite = b.dataset.suite;
     state.arenaEffort = "all";
     state.arenaHw = "all";
+    state.arenaModel = "all";
+    state.arenaRuntime = "all";
     renderArena3D();
   }));
   app.querySelectorAll("[data-effort]").forEach(b => b.addEventListener("click", () => { state.arenaEffort = b.dataset.effort; renderArena3D(); }));
   app.querySelectorAll("[data-hw]").forEach(b => b.addEventListener("click", () => { state.arenaHw = b.dataset.hw; renderArena3D(); }));
+  document.getElementById("arenaModelSelect")?.addEventListener("change", e => { state.arenaModel = e.target.value; renderArena3D(); });
+  document.getElementById("arenaRuntimeSelect")?.addEventListener("change", e => { state.arenaRuntime = e.target.value; renderArena3D(); });
+  document.getElementById("arenaSortSelect")?.addEventListener("change", e => { state.arenaSort = e.target.value; renderArena3D(); });
+  document.getElementById("arenaSortDirBtn")?.addEventListener("click", () => {
+    state.arenaSortDir = state.arenaSortDir === "desc" ? "asc" : "desc";
+    renderArena3D();
+  });
+  document.getElementById("arenaResetBtn")?.addEventListener("click", () => {
+    state.arenaEffort = "all";
+    state.arenaHw = "all";
+    state.arenaModel = "all";
+    state.arenaRuntime = "all";
+    renderArena3D();
+  });
 
   app.querySelectorAll("[data-open-file]").forEach(el => {
     el.addEventListener("click", () => {

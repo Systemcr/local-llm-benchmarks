@@ -636,9 +636,12 @@ export function renderArenaCharts(speedCanvasId, wallCanvasId, suite, items) {
     return;
   }
 
-  // Horse Frontier: compare key models across efforts
+  // Horse Frontier: compare key models across efforts (include all when filtered down)
   const validItems = items.filter(i => i.valid_html && i.effort !== "on (no levels)");
-  const models = [...new Set(validItems.map(i => i.model))].filter(m => !m.includes("Qwen3.8") && m !== "Qwen4 Q6_K_XL");
+  const allModels = [...new Set(validItems.map(i => i.model))];
+  const models = allModels.length > 3
+    ? allModels.filter(m => !m.includes("Qwen3.8") && m !== "Qwen4 Q6_K_XL")
+    : allModels;
   const palette = {
     "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q4_K_XL)": "#f59e0b",
     "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q6_K_XL)": "#38bdf8",

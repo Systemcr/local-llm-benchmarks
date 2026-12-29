@@ -22,6 +22,30 @@ A controlled, multi-GPU local LLM benchmark observatory spanning **231 verified 
 
 ---
 
+## Repository Structure
+
+```text
+local-llm-benchmarks/
+├── index.html                  # Main SPA dashboard
+├── dataset.json                # Unified benchmark dataset (453 records)
+├── assets/                     # SPA logic, Chart.js builders, styles
+│   ├── app.js
+│   ├── charts.js
+│   └── styles.css
+├── demos/                      # Interactive 3D WebGL HTML outputs by suite
+│   ├── horse/                  # Horse Frontier 3D
+│   ├── thoroughbench_horse/    # ThoroughBench Realistic Horse
+│   └── voxel_castle/           # Voxel Fantasy Castle 3D
+├── previews/                   # Preview screenshots grouped by suite
+│   ├── horse/
+│   ├── thoroughbench_horse/
+│   └── voxel_castle/
+└── reports/                    # Standalone comparison reports
+    └── muse_3090_compare.html
+```
+
+---
+
 ## Dataset Inventory (`dataset.json`)
 
 | Suite | Records | Hardware & Scope |

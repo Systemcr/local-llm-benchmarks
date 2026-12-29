@@ -403,6 +403,22 @@ code, .mono {
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+.toolbar-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.toolbar-row + .toolbar-row {
+  padding-top: 10px;
+  border-top: 1px solid rgba(31, 45, 69, 0.65);
+}
 .filter-group {
   display: flex;
   flex-wrap: wrap;
@@ -448,6 +464,7 @@ code, .mono {
 }
 .search-input:focus, .select-input:focus { border-color: var(--c-5090); }
 .search-input { min-width: 220px; }
+.select-input { max-width: 290px; cursor: pointer; }
 
 /* Tables */
 .table-wrap {

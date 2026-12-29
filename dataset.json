@@ -6501,7 +6501,7 @@
       "tool_calls": 0,
       "prompt_tokens": 364554,
       "output_tokens": 26582,
-      "tg_tps": 46.0,
+      "tg_tps": 46,
       "pp_tps": 3203.1,
       "peak_vram_gib": null,
       "rating": "PASS",
@@ -6661,7 +6661,7 @@
       "ticker": "GOOGL",
       "reasoning": "low",
       "context": 1048576,
-      "wall_s": 274.0,
+      "wall_s": 274,
       "llm_calls": 39,
       "tool_calls": 0,
       "prompt_tokens": 434588,
@@ -6830,7 +6830,7 @@
       "ticker": "NVDA",
       "reasoning": "low",
       "context": 262144,
-      "wall_s": 822.0,
+      "wall_s": 822,
       "llm_calls": 43,
       "tool_calls": 109,
       "prompt_tokens": 989544,
@@ -7100,7 +7100,7 @@
       "prompt_tokens": 316765,
       "output_tokens": 19086,
       "tg_tps": 47.9,
-      "pp_tps": 4337.0,
+      "pp_tps": 4337,
       "peak_vram_gib": null,
       "rating": "Hold",
       "thesis": "Hold",
@@ -7166,7 +7166,7 @@
       "prompt_tokens": 416421,
       "output_tokens": 22464,
       "tg_tps": 31.8,
-      "pp_tps": 2880.0,
+      "pp_tps": 2880,
       "peak_vram_gib": null,
       "rating": "Hold",
       "thesis": "Hold",
@@ -7264,7 +7264,7 @@
       "tool_calls": null,
       "prompt_tokens": 444403,
       "output_tokens": 26517,
-      "tg_tps": 35.0,
+      "tg_tps": 35,
       "pp_tps": 3027.6,
       "peak_vram_gib": null,
       "rating": "Hold",
@@ -7297,7 +7297,7 @@
       "tool_calls": null,
       "prompt_tokens": 356991,
       "output_tokens": 25465,
-      "tg_tps": 44.0,
+      "tg_tps": 44,
       "pp_tps": 3133.8,
       "peak_vram_gib": null,
       "rating": "Hold",
@@ -7463,7 +7463,7 @@
       "prompt_tokens": 457880,
       "output_tokens": 26374,
       "tg_tps": 119.5,
-      "pp_tps": 3822.0,
+      "pp_tps": 3822,
       "peak_vram_gib": null,
       "rating": "Hold",
       "thesis": "Hold",
@@ -7495,7 +7495,7 @@
       "tool_calls": null,
       "prompt_tokens": 360312,
       "output_tokens": 26428,
-      "tg_tps": 113.0,
+      "tg_tps": 113,
       "pp_tps": 4203.7,
       "peak_vram_gib": null,
       "rating": "Hold",
@@ -7528,7 +7528,7 @@
       "tool_calls": null,
       "prompt_tokens": 624301,
       "output_tokens": 29629,
-      "tg_tps": 114.0,
+      "tg_tps": 114,
       "pp_tps": 4152.4,
       "peak_vram_gib": null,
       "rating": "Hold",
@@ -7561,8 +7561,8 @@
       "tool_calls": null,
       "prompt_tokens": 832195,
       "output_tokens": 162292,
-      "tg_tps": 162.0,
-      "pp_tps": 6445.0,
+      "tg_tps": 162,
+      "pp_tps": 6445,
       "peak_vram_gib": null,
       "rating": "REVIEW",
       "thesis": "Underweight",
@@ -7594,7 +7594,7 @@
       "tool_calls": null,
       "prompt_tokens": 742264,
       "output_tokens": 143886,
-      "tg_tps": 154.0,
+      "tg_tps": 154,
       "pp_tps": 5887.9,
       "peak_vram_gib": null,
       "rating": "Hold",
@@ -7721,7 +7721,7 @@
       "ticker": "NVDA",
       "reasoning": "low",
       "context": 196608,
-      "wall_s": 1089.0,
+      "wall_s": 1089,
       "llm_calls": 46,
       "tool_calls": null,
       "prompt_tokens": 1172686,
@@ -7760,8 +7760,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 375,
-      "file": "demos/horse_qwen4_q5_k_xl.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q5_k_xl.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q5_k_xl.jpg"
     },
     {
       "model": "Qwen4 Q4_K_S",
@@ -7776,8 +7777,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 294,
-      "file": "demos/horse_qwen4_q4_k_s.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q4_k_s.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q4_k_s.jpg"
     },
     {
       "model": "Qwen3.6 Q5_K_S",
@@ -7792,8 +7794,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 751,
-      "file": "demos/horse_qwen36_q5_k_s.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen36_q5_k_s.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen36_q5_k_s.jpg"
     },
     {
       "model": "Qwen4 Q6_K_XL",
@@ -7808,8 +7811,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 344,
-      "file": "demos/horse_qwen4_q6_k_xl_high.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q6_k_xl_high.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q6_k_xl_high.jpg"
     },
     {
       "model": "Qwen4 Q6_K_XL",
@@ -7824,8 +7828,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 276,
-      "file": "demos/horse_qwen4_q6_k_xl_low.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q6_k_xl_low.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q6_k_xl_low.jpg"
     },
     {
       "model": "Qwen4 Q6_K_XL",
@@ -7840,8 +7845,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 335,
-      "file": "demos/horse_qwen4_q6_k_xl_off.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q6_k_xl_off.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q6_k_xl_off.jpg"
     },
     {
       "model": "Qwen4 Q5_K_XL",
@@ -7856,8 +7862,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 278,
-      "file": "demos/horse_qwen4_q5_k_xl_low.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q5_k_xl_low.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q5_k_xl_low.jpg"
     },
     {
       "model": "Qwen4 Q5_K_XL",
@@ -7872,8 +7879,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 399,
-      "file": "demos/horse_qwen4_q5_k_xl_off.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q5_k_xl_off.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q5_k_xl_off.jpg"
     },
     {
       "model": "Qwen4 Q4_K_S",
@@ -7888,8 +7896,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 290,
-      "file": "demos/horse_qwen4_q4_k_s_low.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q4_k_s_low.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q4_k_s_low.jpg"
     },
     {
       "model": "Qwen4 Q4_K_S",
@@ -7904,8 +7913,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 437,
-      "file": "demos/horse_qwen4_q4_k_s_off.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q4_k_s_off.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q4_k_s_off.jpg"
     },
     {
       "model": "Qwen3.8 Q6_K_M",
@@ -7920,8 +7930,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 486,
-      "file": "demos/horse_qwen38_q6_k_m_off.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen38_q6_k_m_off.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen38_q6_k_m_off.jpg"
     },
     {
       "model": "Qwen3.6 Q5_K_S",
@@ -7936,8 +7947,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 470,
-      "file": "demos/horse_qwen36_q5_k_s_off.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen36_q5_k_s_off.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen36_q5_k_s_off.jpg"
     },
     {
       "model": "Qwen4 Q6_K_XL",
@@ -7952,8 +7964,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 369,
-      "file": "demos/horse_qwen4_q6_k_xl_xhigh.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q6_k_xl_xhigh.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q6_k_xl_xhigh.jpg"
     },
     {
       "model": "Qwen4 Q5_K_XL",
@@ -7968,8 +7981,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 278,
-      "file": "demos/horse_qwen4_q5_k_xl_xhigh.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q5_k_xl_xhigh.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q5_k_xl_xhigh.jpg"
     },
     {
       "model": "Qwen4 Q4_K_S",
@@ -7984,8 +7998,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 375,
-      "file": "demos/horse_qwen4_q4_k_s_xhigh.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_q4_k_s_xhigh.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_q4_k_s_xhigh.jpg"
     },
     {
       "model": "Qwen3.8 Q6_K_M",
@@ -8032,8 +8047,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 296,
-      "file": "demos/horse_qwen38_q6_k_m_medium.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen38_q6_k_m_medium.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen38_q6_k_m_medium.jpg"
     },
     {
       "model": "Qwen3.8 Q6_K_M",
@@ -8048,8 +8064,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 456,
-      "file": "demos/horse_qwen38_q6_k_m_low.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen38_q6_k_m_low.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen38_q6_k_m_low.jpg"
     },
     {
       "model": "Qwen4 Strata IQ3_S",
@@ -8064,8 +8081,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 398,
-      "file": "demos/horse_qwen4_strata_iq3_s_xhigh.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_strata_iq3_s_xhigh.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_iq3_s_xhigh.jpg"
     },
     {
       "model": "Qwen4 Strata IQ3_S",
@@ -8080,8 +8098,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 331,
-      "file": "demos/horse_qwen4_strata_iq3_s_high.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_strata_iq3_s_high.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_iq3_s_high.jpg"
     },
     {
       "model": "Qwen4 Strata IQ3_S",
@@ -8096,8 +8115,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 294,
-      "file": "demos/horse_qwen4_strata_iq3_s_low.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_strata_iq3_s_low.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_iq3_s_low.jpg"
     },
     {
       "model": "Qwen4 Strata IQ3_S",
@@ -8112,8 +8132,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 412,
-      "file": "demos/horse_qwen4_strata_iq3_s_off.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_qwen4_strata_iq3_s_off.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_iq3_s_off.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8128,8 +8149,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 459,
-      "file": "demos/horse_muse_glimmer_1_5_30b_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_muse_glimmer_1_5_30b_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_muse_glimmer_1_5_30b_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8144,8 +8166,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 515,
-      "file": "demos/horse_muse_glimmer_1_5_30b_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_muse_glimmer_1_5_30b_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_muse_glimmer_1_5_30b_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8160,8 +8183,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 447,
-      "file": "demos/horse_muse_glimmer_1_5_30b_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_muse_glimmer_1_5_30b_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_muse_glimmer_1_5_30b_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8176,8 +8200,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 470,
-      "file": "demos/horse_muse_glimmer_1_5_30b_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_muse_glimmer_1_5_30b_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_muse_glimmer_1_5_30b_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo)",
@@ -8192,8 +8217,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 550,
-      "file": "demos/horse_glimmer_turbo_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo)",
@@ -8208,8 +8234,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 420,
-      "file": "demos/horse_glimmer_turbo_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo)",
@@ -8224,8 +8251,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 404,
-      "file": "demos/horse_glimmer_turbo_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo)",
@@ -8240,8 +8268,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 567,
-      "file": "demos/horse_glimmer_turbo_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8256,8 +8285,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 502,
-      "file": "horse_glimmer_forge_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8272,8 +8302,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 465,
-      "file": "horse_glimmer_forge_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8288,8 +8319,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 466,
-      "file": "horse_glimmer_forge_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8304,8 +8336,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 428,
-      "file": "horse_glimmer_forge_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8320,8 +8353,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 608,
-      "file": "horse_glimmer_turbo_unsloth_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_unsloth_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_unsloth_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8336,8 +8370,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 428,
-      "file": "horse_glimmer_turbo_unsloth_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_unsloth_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_unsloth_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8352,8 +8387,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 475,
-      "file": "horse_glimmer_turbo_unsloth_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_unsloth_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_unsloth_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8368,8 +8404,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 466,
-      "file": "horse_glimmer_turbo_unsloth_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_unsloth_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_unsloth_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8384,8 +8421,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 448,
-      "file": "horse_glimmer_turbo_int4_new_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_int4_new_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_int4_new_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8400,8 +8438,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 396,
-      "file": "horse_glimmer_turbo_int4_new_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_int4_new_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_int4_new_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8416,8 +8455,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 457,
-      "file": "horse_glimmer_turbo_int4_new_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_int4_new_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_int4_new_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8432,8 +8472,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 443,
-      "file": "horse_glimmer_turbo_int4_new_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_int4_new_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_int4_new_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8448,8 +8489,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 419,
-      "file": "horse_glimmer_turbo_int4_r2_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_int4_r2_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_int4_r2_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8464,8 +8506,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 439,
-      "file": "horse_glimmer_turbo_int4_r2_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_int4_r2_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_int4_r2_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8480,8 +8523,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 365,
-      "file": "horse_glimmer_turbo_int4_r2_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_int4_r2_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_int4_r2_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -8496,8 +8540,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 561,
-      "file": "horse_glimmer_turbo_int4_r2_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_int4_r2_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_int4_r2_low.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -8512,8 +8557,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 471,
-      "file": "horse_nemochonk_strata_xhigh.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_nemochonk_strata_xhigh.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_nemochonk_strata_xhigh.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -8523,13 +8569,14 @@
       "effort": "high",
       "requested": "high",
       "wall_s": 215.37,
-      "tg_tps": 135.0,
+      "tg_tps": 135,
       "tokens": 28976,
       "valid_html": true,
       "finish": "stop",
       "lines": 470,
-      "file": "horse_nemochonk_strata_high.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_nemochonk_strata_high.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_nemochonk_strata_high.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -8544,8 +8591,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 414,
-      "file": "horse_nemochonk_strata_medium.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_nemochonk_strata_medium.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_nemochonk_strata_medium.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -8560,8 +8608,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 388,
-      "file": "horse_nemochonk_strata_low.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_nemochonk_strata_low.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_nemochonk_strata_low.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Ultra",
@@ -8576,8 +8625,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 416,
-      "file": "horse_nemochonk_ultra_xhigh.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_nemochonk_ultra_xhigh.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_nemochonk_ultra_xhigh.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Ultra",
@@ -8592,8 +8642,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 548,
-      "file": "horse_nemochonk_ultra_high.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_nemochonk_ultra_high.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_nemochonk_ultra_high.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Ultra",
@@ -8608,8 +8659,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 452,
-      "file": "horse_nemochonk_ultra_medium.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_nemochonk_ultra_medium.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_nemochonk_ultra_medium.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Ultra",
@@ -8624,8 +8676,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 401,
-      "file": "horse_nemochonk_ultra_low.html",
-      "reasoning_split": true
+      "file": "demos/horse/horse_nemochonk_ultra_low.html",
+      "reasoning_split": true,
+      "preview_jpg": "previews/horse/horse_nemochonk_ultra_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 Unsloth+LoRA)",
@@ -8640,8 +8693,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 466,
-      "file": "horse_glimmer_forge_025_unsloth_f16lora_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_025_unsloth_f16lora_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_025_unsloth_f16lora_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 Unsloth+LoRA)",
@@ -8656,8 +8710,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 483,
-      "file": "horse_glimmer_forge_025_unsloth_f16lora_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_025_unsloth_f16lora_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_025_unsloth_f16lora_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 Unsloth+LoRA)",
@@ -8672,8 +8727,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 479,
-      "file": "horse_glimmer_forge_025_unsloth_f16lora_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_025_unsloth_f16lora_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_025_unsloth_f16lora_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 Unsloth+LoRA)",
@@ -8688,8 +8744,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 394,
-      "file": "horse_glimmer_forge_025_unsloth_f16lora_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_025_unsloth_f16lora_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_025_unsloth_f16lora_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 INT4)",
@@ -8704,8 +8761,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 529,
-      "file": "horse_glimmer_forge_025_run2_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_025_run2_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_025_run2_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 INT4)",
@@ -8720,8 +8778,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 495,
-      "file": "horse_glimmer_forge_025_run2_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_025_run2_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_025_run2_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 INT4)",
@@ -8736,8 +8795,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 509,
-      "file": "horse_glimmer_forge_025_run2_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_025_run2_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_025_run2_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (Forge 0.2.5 INT4)",
@@ -8752,8 +8812,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 436,
-      "file": "horse_glimmer_forge_025_run2_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_forge_025_run2_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_forge_025_run2_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 INT4)",
@@ -8768,8 +8829,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 384,
-      "file": "horse_glimmer_turbo_075_int4_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_075_int4_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_075_int4_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 INT4)",
@@ -8779,13 +8841,14 @@
       "effort": "high",
       "requested": "high",
       "wall_s": 73.86,
-      "tg_tps": 195.0,
+      "tg_tps": 195,
       "tokens": 14330,
       "valid_html": true,
       "finish": "stop",
       "lines": 444,
-      "file": "horse_glimmer_turbo_075_int4_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_075_int4_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_075_int4_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 INT4)",
@@ -8800,8 +8863,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 405,
-      "file": "horse_glimmer_turbo_075_int4_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_075_int4_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_075_int4_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 INT4)",
@@ -8816,8 +8880,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 531,
-      "file": "horse_glimmer_turbo_075_int4_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_075_int4_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_075_int4_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 UD-Q4_K_XL)",
@@ -8832,8 +8897,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 573,
-      "file": "horse_glimmer_turbo_075_ud_q4kxl_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_075_ud_q4kxl_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_075_ud_q4kxl_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 UD-Q4_K_XL)",
@@ -8848,8 +8914,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 413,
-      "file": "horse_glimmer_turbo_075_ud_q4kxl_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_075_ud_q4kxl_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_075_ud_q4kxl_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 UD-Q4_K_XL)",
@@ -8864,8 +8931,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 438,
-      "file": "horse_glimmer_turbo_075_ud_q4kxl_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_075_ud_q4kxl_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_075_ud_q4kxl_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.7.5 UD-Q4_K_XL)",
@@ -8880,8 +8948,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 605,
-      "file": "horse_glimmer_turbo_075_ud_q4kxl_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_075_ud_q4kxl_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_075_ud_q4kxl_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-IQ4_XS)",
@@ -8896,8 +8965,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 468,
-      "file": "horse_glimmer_turbo_080_ud_iq4xs_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_iq4xs_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_iq4xs_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-IQ4_XS)",
@@ -8912,8 +8982,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 578,
-      "file": "horse_glimmer_turbo_080_ud_iq4xs_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_iq4xs_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_iq4xs_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-IQ4_XS)",
@@ -8928,8 +8999,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 404,
-      "file": "horse_glimmer_turbo_080_ud_iq4xs_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_iq4xs_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_iq4xs_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-IQ4_XS)",
@@ -8944,8 +9016,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 536,
-      "file": "horse_glimmer_turbo_080_ud_iq4xs_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_iq4xs_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_iq4xs_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-Q5_K_M)",
@@ -8960,8 +9033,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 489,
-      "file": "horse_glimmer_turbo_080_ud_q5km_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_q5km_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_q5km_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-Q5_K_M)",
@@ -8970,14 +9044,15 @@
       "runtime": "glimmer-turbo 0.8.0 (UD-Q5_K_M)",
       "effort": "high",
       "requested": "high",
-      "wall_s": 111.0,
+      "wall_s": 111,
       "tg_tps": 137.4,
       "tokens": 15210,
       "valid_html": true,
       "finish": "stop",
       "lines": 469,
-      "file": "horse_glimmer_turbo_080_ud_q5km_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_q5km_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_q5km_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-Q5_K_M)",
@@ -8992,8 +9067,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 448,
-      "file": "horse_glimmer_turbo_080_ud_q5km_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_q5km_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_q5km_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-Q5_K_M)",
@@ -9008,8 +9084,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 455,
-      "file": "horse_glimmer_turbo_080_ud_q5km_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_q5km_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_q5km_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-Q5_K_L)",
@@ -9024,8 +9101,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 486,
-      "file": "horse_glimmer_turbo_080_ud_q5kl_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_q5kl_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_q5kl_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-Q5_K_L)",
@@ -9040,8 +9118,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 410,
-      "file": "horse_glimmer_turbo_080_ud_q5kl_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_q5kl_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_q5kl_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-Q5_K_L)",
@@ -9056,8 +9135,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 423,
-      "file": "horse_glimmer_turbo_080_ud_q5kl_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_q5kl_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_q5kl_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B (glimmer-turbo 0.8.0 UD-Q5_K_L)",
@@ -9072,8 +9152,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 404,
-      "file": "horse_glimmer_turbo_080_ud_q5kl_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_glimmer_turbo_080_ud_q5kl_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_glimmer_turbo_080_ud_q5kl_low.jpg"
     },
     {
       "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q6_K_XL)",
@@ -9088,8 +9169,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 338,
-      "file": "horse_qwen4_strata_0194_ud35_q6kxl_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_qwen4_strata_0194_ud35_q6kxl_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_0194_ud35_q6kxl_xhigh.jpg"
     },
     {
       "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q6_K_XL)",
@@ -9104,8 +9186,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 351,
-      "file": "horse_qwen4_strata_0194_ud35_q6kxl_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_qwen4_strata_0194_ud35_q6kxl_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_0194_ud35_q6kxl_high.jpg"
     },
     {
       "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q6_K_XL)",
@@ -9120,8 +9203,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 321,
-      "file": "horse_qwen4_strata_0194_ud35_q6kxl_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_qwen4_strata_0194_ud35_q6kxl_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_0194_ud35_q6kxl_medium.jpg"
     },
     {
       "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q6_K_XL)",
@@ -9136,8 +9220,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 368,
-      "file": "horse_qwen4_strata_0194_ud35_q6kxl_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_qwen4_strata_0194_ud35_q6kxl_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_0194_ud35_q6kxl_low.jpg"
     },
     {
       "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q4_K_XL)",
@@ -9147,13 +9232,14 @@
       "effort": "xhigh",
       "requested": "xhigh",
       "wall_s": 27.98,
-      "tg_tps": 226.0,
+      "tg_tps": 226,
       "tokens": 5933,
       "valid_html": true,
       "finish": "stop",
       "lines": 292,
-      "file": "horse_qwen4_strata_0194_ud35_q4kxl_xhigh.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_qwen4_strata_0194_ud35_q4kxl_xhigh.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_0194_ud35_q4kxl_xhigh.jpg"
     },
     {
       "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q4_K_XL)",
@@ -9168,8 +9254,9 @@
       "valid_html": true,
       "finish": "stop",
       "lines": 343,
-      "file": "horse_qwen4_strata_0194_ud35_q4kxl_high.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_qwen4_strata_0194_ud35_q4kxl_high.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_0194_ud35_q4kxl_high.jpg"
     },
     {
       "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q4_K_XL)",
@@ -9179,13 +9266,14 @@
       "effort": "medium",
       "requested": "medium",
       "wall_s": 26.96,
-      "tg_tps": 228.0,
+      "tg_tps": 228,
       "tokens": 6128,
       "valid_html": true,
       "finish": "stop",
       "lines": 347,
-      "file": "horse_qwen4_strata_0194_ud35_q4kxl_medium.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_qwen4_strata_0194_ud35_q4kxl_medium.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_0194_ud35_q4kxl_medium.jpg"
     },
     {
       "model": "Qwen4-35B-A3B (Strata 0.1.94 + MTP UD3.5 Q4_K_XL)",
@@ -9195,13 +9283,14 @@
       "effort": "low",
       "requested": "low",
       "wall_s": 20.03,
-      "tg_tps": 237.0,
+      "tg_tps": 237,
       "tokens": 4678,
       "valid_html": true,
       "finish": "stop",
       "lines": 325,
-      "file": "horse_qwen4_strata_0194_ud35_q4kxl_low.html",
-      "reasoning_split": false
+      "file": "demos/horse/horse_qwen4_strata_0194_ud35_q4kxl_low.html",
+      "reasoning_split": false,
+      "preview_jpg": "previews/horse/horse_qwen4_strata_0194_ud35_q4kxl_low.jpg"
     }
   ],
   "thoroughbench_horse": [
@@ -9215,8 +9304,9 @@
       "tokens": 30684,
       "lines": 719,
       "valid_html": true,
-      "file": "demos/horse_glimmer_turbo_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_realistic_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9228,8 +9318,9 @@
       "tokens": 23438,
       "lines": 667,
       "valid_html": true,
-      "file": "demos/horse_glimmer_turbo_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9241,8 +9332,9 @@
       "tokens": 6479,
       "lines": 426,
       "valid_html": true,
-      "file": "demos/horse_glimmer_turbo_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9254,8 +9346,9 @@
       "tokens": 5781,
       "lines": 475,
       "valid_html": true,
-      "file": "demos/horse_glimmer_turbo_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_realistic_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9267,8 +9360,9 @@
       "tokens": 17675,
       "lines": 653,
       "valid_html": true,
-      "file": "demos/thoroughbench_muse_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/thoroughbench_muse_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/thoroughbench_muse_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9280,8 +9374,9 @@
       "tokens": 20092,
       "lines": 526,
       "valid_html": true,
-      "file": "demos/thoroughbench_muse_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/thoroughbench_muse_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/thoroughbench_muse_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9293,8 +9388,9 @@
       "tokens": 8164,
       "lines": 418,
       "valid_html": true,
-      "file": "demos/thoroughbench_muse_medium.html",
-      "wall_approx": true
+      "file": "demos/thoroughbench_horse/thoroughbench_muse_medium.html",
+      "wall_approx": true,
+      "preview_jpg": "previews/thoroughbench_horse/thoroughbench_muse_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9306,8 +9402,9 @@
       "tokens": 7072,
       "lines": 291,
       "valid_html": true,
-      "file": "demos/thoroughbench_muse_low.html",
-      "wall_approx": true
+      "file": "demos/thoroughbench_horse/thoroughbench_muse_low.html",
+      "wall_approx": true,
+      "preview_jpg": "previews/thoroughbench_horse/thoroughbench_muse_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9319,8 +9416,9 @@
       "tokens": 22535,
       "lines": 781,
       "valid_html": true,
-      "file": "horse_glimmer_forge_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_forge_realistic_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9332,8 +9430,9 @@
       "tokens": 18367,
       "lines": 616,
       "valid_html": true,
-      "file": "horse_glimmer_forge_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_forge_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9341,12 +9440,13 @@
       "runtime": "glimmer-forge v0.1.1",
       "effort": "medium",
       "wall_s": 37.81,
-      "tg_tps": 246.0,
+      "tg_tps": 246,
       "tokens": 9274,
       "lines": 656,
       "valid_html": true,
-      "file": "horse_glimmer_forge_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_forge_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9358,8 +9458,9 @@
       "tokens": 7986,
       "lines": 421,
       "valid_html": true,
-      "file": "horse_glimmer_forge_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_forge_realistic_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9371,8 +9472,9 @@
       "tokens": 28070,
       "lines": 709,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_unsloth_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_unsloth_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_unsloth_realistic_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9384,8 +9486,9 @@
       "tokens": 18425,
       "lines": 519,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_unsloth_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_unsloth_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_unsloth_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9397,8 +9500,9 @@
       "tokens": 8849,
       "lines": 462,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_unsloth_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_unsloth_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_unsloth_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9410,8 +9514,9 @@
       "tokens": 6800,
       "lines": 419,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_unsloth_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_unsloth_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_unsloth_realistic_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9423,7 +9528,7 @@
       "tokens": 32768,
       "lines": 522,
       "valid_html": false,
-      "file": "horse_glimmer_turbo_int4_new_realistic_xhigh.html",
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_int4_new_realistic_xhigh.html",
       "wall_approx": false
     },
     {
@@ -9436,8 +9541,9 @@
       "tokens": 24009,
       "lines": 711,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_int4_new_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_int4_new_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_int4_new_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9449,8 +9555,9 @@
       "tokens": 6417,
       "lines": 401,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_int4_new_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_int4_new_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_int4_new_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9462,8 +9569,9 @@
       "tokens": 5361,
       "lines": 424,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_int4_new_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_int4_new_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_int4_new_realistic_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9475,7 +9583,7 @@
       "tokens": 28720,
       "lines": 690,
       "valid_html": false,
-      "file": "horse_glimmer_turbo_int4_r2_realistic_xhigh.html",
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_int4_r2_realistic_xhigh.html",
       "wall_approx": false
     },
     {
@@ -9484,12 +9592,13 @@
       "runtime": "glimmer-turbo-win (2026-12-25 r2 INT4-Q4_K)",
       "effort": "high",
       "wall_s": 117.93,
-      "tg_tps": 188.0,
+      "tg_tps": 188,
       "tokens": 22115,
       "lines": 563,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_int4_r2_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_int4_r2_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_int4_r2_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9501,8 +9610,9 @@
       "tokens": 8133,
       "lines": 580,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_int4_r2_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_int4_r2_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_int4_r2_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9514,8 +9624,9 @@
       "tokens": 4947,
       "lines": 385,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_int4_r2_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_int4_r2_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_int4_r2_realistic_low.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -9527,8 +9638,9 @@
       "tokens": 31771,
       "lines": 820,
       "valid_html": true,
-      "file": "horse_nemochonk_strata_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_nemochonk_strata_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_nemochonk_strata_realistic_xhigh.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -9540,8 +9652,9 @@
       "tokens": 31981,
       "lines": 683,
       "valid_html": true,
-      "file": "horse_nemochonk_strata_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_nemochonk_strata_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_nemochonk_strata_realistic_high.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -9553,8 +9666,9 @@
       "tokens": 32697,
       "lines": 785,
       "valid_html": true,
-      "file": "horse_nemochonk_strata_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_nemochonk_strata_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_nemochonk_strata_realistic_medium.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -9566,8 +9680,9 @@
       "tokens": 32150,
       "lines": 753,
       "valid_html": true,
-      "file": "horse_nemochonk_strata_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_nemochonk_strata_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_nemochonk_strata_realistic_low.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Ultra",
@@ -9575,12 +9690,13 @@
       "runtime": "Strata ncx-serve-0 (NemoChonk Ultra)",
       "effort": "xhigh",
       "wall_s": 384.17,
-      "tg_tps": 82.0,
+      "tg_tps": 82,
       "tokens": 31444,
       "lines": 855,
       "valid_html": true,
-      "file": "horse_nemochonk_ultra_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_nemochonk_ultra_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_nemochonk_ultra_realistic_xhigh.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Ultra",
@@ -9592,7 +9708,7 @@
       "tokens": 32768,
       "lines": 695,
       "valid_html": false,
-      "file": "horse_nemochonk_ultra_realistic_high.html",
+      "file": "demos/thoroughbench_horse/horse_nemochonk_ultra_realistic_high.html",
       "wall_approx": false
     },
     {
@@ -9605,7 +9721,7 @@
       "tokens": 32768,
       "lines": 760,
       "valid_html": false,
-      "file": "horse_nemochonk_ultra_realistic_medium.html",
+      "file": "demos/thoroughbench_horse/horse_nemochonk_ultra_realistic_medium.html",
       "wall_approx": false
     },
     {
@@ -9618,8 +9734,9 @@
       "tokens": 31638,
       "lines": 671,
       "valid_html": true,
-      "file": "horse_nemochonk_ultra_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_nemochonk_ultra_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_nemochonk_ultra_realistic_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9631,7 +9748,7 @@
       "tokens": 32768,
       "lines": 381,
       "valid_html": false,
-      "file": "horse_glimmer_forge_025_unsloth_f16lora_realistic_xhigh.html",
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_025_unsloth_f16lora_realistic_xhigh.html",
       "wall_approx": false
     },
     {
@@ -9644,8 +9761,9 @@
       "tokens": 15768,
       "lines": 443,
       "valid_html": true,
-      "file": "horse_glimmer_forge_025_unsloth_f16lora_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_025_unsloth_f16lora_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_forge_025_unsloth_f16lora_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9657,8 +9775,9 @@
       "tokens": 8157,
       "lines": 488,
       "valid_html": true,
-      "file": "horse_glimmer_forge_025_unsloth_f16lora_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_025_unsloth_f16lora_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_forge_025_unsloth_f16lora_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9670,8 +9789,9 @@
       "tokens": 7105,
       "lines": 406,
       "valid_html": true,
-      "file": "horse_glimmer_forge_025_unsloth_f16lora_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_025_unsloth_f16lora_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_forge_025_unsloth_f16lora_realistic_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9683,8 +9803,9 @@
       "tokens": 24086,
       "lines": 603,
       "valid_html": true,
-      "file": "horse_glimmer_forge_025_run2_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_025_run2_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_forge_025_run2_realistic_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9696,8 +9817,9 @@
       "tokens": 16530,
       "lines": 474,
       "valid_html": true,
-      "file": "horse_glimmer_forge_025_run2_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_025_run2_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_forge_025_run2_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9709,8 +9831,9 @@
       "tokens": 11354,
       "lines": 484,
       "valid_html": true,
-      "file": "horse_glimmer_forge_025_run2_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_025_run2_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_forge_025_run2_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9722,8 +9845,9 @@
       "tokens": 7094,
       "lines": 502,
       "valid_html": true,
-      "file": "horse_glimmer_forge_025_run2_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_forge_025_run2_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_forge_025_run2_realistic_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9735,8 +9859,9 @@
       "tokens": 25722,
       "lines": 708,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_075_int4_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_075_int4_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_075_int4_realistic_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9748,8 +9873,9 @@
       "tokens": 19399,
       "lines": 615,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_075_int4_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_075_int4_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_075_int4_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9761,8 +9887,9 @@
       "tokens": 9543,
       "lines": 487,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_075_int4_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_075_int4_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_075_int4_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9774,8 +9901,9 @@
       "tokens": 4186,
       "lines": 289,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_075_int4_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_075_int4_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_075_int4_realistic_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9787,7 +9915,7 @@
       "tokens": 29039,
       "lines": 832,
       "valid_html": false,
-      "file": "horse_glimmer_turbo_075_ud_q4kxl_realistic_xhigh.html",
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_075_ud_q4kxl_realistic_xhigh.html",
       "wall_approx": false
     },
     {
@@ -9800,8 +9928,9 @@
       "tokens": 22347,
       "lines": 627,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_075_ud_q4kxl_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_075_ud_q4kxl_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_075_ud_q4kxl_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9809,12 +9938,13 @@
       "runtime": "glimmer-turbo 0.7.5 (UD-Q4_K_XL)",
       "effort": "medium",
       "wall_s": 41.54,
-      "tg_tps": 197.0,
+      "tg_tps": 197,
       "tokens": 8121,
       "lines": 627,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_075_ud_q4kxl_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_075_ud_q4kxl_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_075_ud_q4kxl_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9826,8 +9956,9 @@
       "tokens": 5887,
       "lines": 486,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_075_ud_q4kxl_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_075_ud_q4kxl_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_075_ud_q4kxl_realistic_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9839,8 +9970,9 @@
       "tokens": 24755,
       "lines": 561,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_iq4xs_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_iq4xs_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_iq4xs_realistic_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9852,8 +9984,9 @@
       "tokens": 16963,
       "lines": 503,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_iq4xs_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_iq4xs_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_iq4xs_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9865,8 +9998,9 @@
       "tokens": 7870,
       "lines": 423,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_iq4xs_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_iq4xs_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_iq4xs_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9878,8 +10012,9 @@
       "tokens": 5087,
       "lines": 363,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_iq4xs_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_iq4xs_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_iq4xs_realistic_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9891,8 +10026,9 @@
       "tokens": 26559,
       "lines": 941,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_q5km_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5km_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5km_realistic_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9904,8 +10040,9 @@
       "tokens": 17601,
       "lines": 619,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_q5km_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5km_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5km_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9917,8 +10054,9 @@
       "tokens": 7947,
       "lines": 435,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_q5km_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5km_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5km_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9930,8 +10068,9 @@
       "tokens": 6748,
       "lines": 466,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_q5km_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5km_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5km_realistic_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9943,8 +10082,9 @@
       "tokens": 27849,
       "lines": 809,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_q5kl_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5kl_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5kl_realistic_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9956,8 +10096,9 @@
       "tokens": 18724,
       "lines": 336,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_q5kl_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5kl_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5kl_realistic_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9969,8 +10110,9 @@
       "tokens": 9797,
       "lines": 537,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_q5kl_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5kl_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5kl_realistic_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -9982,8 +10124,9 @@
       "tokens": 6052,
       "lines": 364,
       "valid_html": true,
-      "file": "horse_glimmer_turbo_080_ud_q5kl_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5kl_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_glimmer_turbo_080_ud_q5kl_realistic_low.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -9995,8 +10138,9 @@
       "tokens": 7485,
       "lines": 531,
       "valid_html": true,
-      "file": "horse_qwen4_strata_0194_ud35_q6kxl_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q6kxl_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q6kxl_realistic_xhigh.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10008,8 +10152,9 @@
       "tokens": 8431,
       "lines": 453,
       "valid_html": true,
-      "file": "horse_qwen4_strata_0194_ud35_q6kxl_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q6kxl_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q6kxl_realistic_high.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10017,12 +10162,13 @@
       "runtime": "Strata 0.1.94 + MTP (UD3.5 Q6_K_XL)",
       "effort": "medium",
       "wall_s": 68.71,
-      "tg_tps": 172.0,
+      "tg_tps": 172,
       "tokens": 11794,
       "lines": 343,
       "valid_html": true,
-      "file": "horse_qwen4_strata_0194_ud35_q6kxl_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q6kxl_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q6kxl_realistic_medium.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10034,8 +10180,9 @@
       "tokens": 5434,
       "lines": 355,
       "valid_html": true,
-      "file": "horse_qwen4_strata_0194_ud35_q6kxl_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q6kxl_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q6kxl_realistic_low.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10043,12 +10190,13 @@
       "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
       "effort": "xhigh",
       "wall_s": 49.65,
-      "tg_tps": 217.0,
+      "tg_tps": 217,
       "tokens": 10692,
       "lines": 348,
       "valid_html": true,
-      "file": "horse_qwen4_strata_0194_ud35_q4kxl_realistic_xhigh.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q4kxl_realistic_xhigh.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q4kxl_realistic_xhigh.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10060,8 +10208,9 @@
       "tokens": 8941,
       "lines": 376,
       "valid_html": true,
-      "file": "horse_qwen4_strata_0194_ud35_q4kxl_realistic_high.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q4kxl_realistic_high.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q4kxl_realistic_high.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10073,8 +10222,9 @@
       "tokens": 11003,
       "lines": 354,
       "valid_html": true,
-      "file": "horse_qwen4_strata_0194_ud35_q4kxl_realistic_medium.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q4kxl_realistic_medium.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q4kxl_realistic_medium.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10086,8 +10236,9 @@
       "tokens": 3944,
       "lines": 289,
       "valid_html": true,
-      "file": "horse_qwen4_strata_0194_ud35_q4kxl_realistic_low.html",
-      "wall_approx": false
+      "file": "demos/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q4kxl_realistic_low.html",
+      "wall_approx": false,
+      "preview_jpg": "previews/thoroughbench_horse/horse_qwen4_strata_0194_ud35_q4kxl_realistic_low.jpg"
     }
   ],
   "voxel_castle": [
@@ -10102,8 +10253,8 @@
       "tokens": 39045,
       "lines": 519,
       "valid_html": true,
-      "file": "demos/voxel_glimmer_turbo_xhigh.html",
-      "preview_jpg": "previews/voxel_glimmer_turbo_xhigh.jpg"
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10116,8 +10267,8 @@
       "tokens": 25292,
       "lines": 422,
       "valid_html": true,
-      "file": "demos/voxel_glimmer_turbo_high.html",
-      "preview_jpg": "previews/voxel_glimmer_turbo_high.jpg"
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10130,8 +10281,8 @@
       "tokens": 11352,
       "lines": 574,
       "valid_html": true,
-      "file": "demos/voxel_glimmer_turbo_medium.html",
-      "preview_jpg": "previews/voxel_glimmer_turbo_medium.jpg"
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10144,8 +10295,8 @@
       "tokens": 14091,
       "lines": 901,
       "valid_html": true,
-      "file": "demos/voxel_glimmer_turbo_low.html",
-      "preview_jpg": "previews/voxel_glimmer_turbo_low.jpg"
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10158,8 +10309,8 @@
       "tokens": 44641,
       "lines": 787,
       "valid_html": true,
-      "file": "demos/voxel_muse_glimmer_1_5_30b_xhigh.html",
-      "preview_jpg": "previews/voxel_muse_glimmer_1_5_30b_xhigh.jpg"
+      "file": "demos/voxel_castle/voxel_muse_glimmer_1_5_30b_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_muse_glimmer_1_5_30b_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10172,8 +10323,8 @@
       "tokens": 27593,
       "lines": 528,
       "valid_html": true,
-      "file": "demos/voxel_muse_glimmer_1_5_30b_high.html",
-      "preview_jpg": "previews/voxel_muse_glimmer_1_5_30b_high.jpg"
+      "file": "demos/voxel_castle/voxel_muse_glimmer_1_5_30b_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_muse_glimmer_1_5_30b_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10186,7 +10337,7 @@
       "tokens": 10602,
       "lines": 367,
       "valid_html": true,
-      "file": "demos/voxel_muse_glimmer_1_5_30b_medium.html",
+      "file": "demos/voxel_castle/voxel_muse_glimmer_1_5_30b_medium.html",
       "preview_jpg": null
     },
     {
@@ -10200,8 +10351,8 @@
       "tokens": 8564,
       "lines": 388,
       "valid_html": true,
-      "file": "demos/voxel_muse_glimmer_1_5_30b_low.html",
-      "preview_jpg": "previews/voxel_muse_glimmer_1_5_30b_low.jpg"
+      "file": "demos/voxel_castle/voxel_muse_glimmer_1_5_30b_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_muse_glimmer_1_5_30b_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10214,8 +10365,8 @@
       "tokens": 23275,
       "lines": 661,
       "valid_html": true,
-      "file": "voxel_glimmer_forge_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_forge_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_forge_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10228,8 +10379,8 @@
       "tokens": 16648,
       "lines": 569,
       "valid_html": true,
-      "file": "voxel_glimmer_forge_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_forge_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_forge_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10242,8 +10393,8 @@
       "tokens": 9448,
       "lines": 478,
       "valid_html": true,
-      "file": "voxel_glimmer_forge_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_forge_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_forge_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10251,12 +10402,12 @@
       "runtime": "glimmer-forge v0.1.1",
       "effort": "low",
       "wall_s": 38.8,
-      "tg_tps": 276.0,
+      "tg_tps": 276,
       "speedup_pct": null,
       "tokens": 10667,
       "lines": 554,
       "valid_html": false,
-      "file": "voxel_glimmer_forge_low.html",
+      "file": "demos/voxel_castle/voxel_glimmer_forge_low.html",
       "preview_jpg": null
     },
     {
@@ -10265,13 +10416,13 @@
       "runtime": "glimmer-turbo-win (Unsloth UD-Q4_K_XL)",
       "effort": "xhigh",
       "wall_s": 252.56,
-      "tg_tps": 147.0,
+      "tg_tps": 147,
       "speedup_pct": null,
       "tokens": 37076,
       "lines": 647,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_unsloth_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_unsloth_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_unsloth_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10284,8 +10435,8 @@
       "tokens": 23971,
       "lines": 663,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_unsloth_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_unsloth_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_unsloth_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10298,8 +10449,8 @@
       "tokens": 10295,
       "lines": 500,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_unsloth_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_unsloth_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_unsloth_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10312,8 +10463,8 @@
       "tokens": 8262,
       "lines": 478,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_unsloth_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_unsloth_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_unsloth_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10326,8 +10477,8 @@
       "tokens": 37811,
       "lines": 734,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_int4_new_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_int4_new_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_int4_new_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10340,8 +10491,8 @@
       "tokens": 28440,
       "lines": 574,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_int4_new_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_int4_new_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_int4_new_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10354,8 +10505,8 @@
       "tokens": 12536,
       "lines": 617,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_int4_new_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_int4_new_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_int4_new_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10368,8 +10519,8 @@
       "tokens": 9130,
       "lines": 549,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_int4_new_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_int4_new_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_int4_new_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10382,8 +10533,8 @@
       "tokens": 40506,
       "lines": 618,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_int4_r2_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_int4_r2_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_int4_r2_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10396,8 +10547,8 @@
       "tokens": 35705,
       "lines": 660,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_int4_r2_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_int4_r2_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_int4_r2_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10410,8 +10561,8 @@
       "tokens": 11441,
       "lines": 592,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_int4_r2_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_int4_r2_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_int4_r2_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10424,8 +10575,8 @@
       "tokens": 13469,
       "lines": 775,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_int4_r2_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_int4_r2_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_int4_r2_low.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -10438,8 +10589,8 @@
       "tokens": 64117,
       "lines": 1238,
       "valid_html": true,
-      "file": "voxel_nemochonk_strata_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_nemochonk_strata_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_nemochonk_strata_xhigh.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -10452,8 +10603,8 @@
       "tokens": 54574,
       "lines": 561,
       "valid_html": true,
-      "file": "voxel_nemochonk_strata_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_nemochonk_strata_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_nemochonk_strata_high.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -10466,8 +10617,8 @@
       "tokens": 57567,
       "lines": 760,
       "valid_html": true,
-      "file": "voxel_nemochonk_strata_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_nemochonk_strata_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_nemochonk_strata_medium.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Compact",
@@ -10480,8 +10631,8 @@
       "tokens": 55085,
       "lines": 585,
       "valid_html": true,
-      "file": "voxel_nemochonk_strata_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_nemochonk_strata_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_nemochonk_strata_low.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Ultra",
@@ -10494,8 +10645,8 @@
       "tokens": 61936,
       "lines": 920,
       "valid_html": true,
-      "file": "voxel_nemochonk_ultra_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_nemochonk_ultra_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_nemochonk_ultra_xhigh.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Ultra",
@@ -10508,8 +10659,8 @@
       "tokens": 56412,
       "lines": 662,
       "valid_html": true,
-      "file": "voxel_nemochonk_ultra_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_nemochonk_ultra_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_nemochonk_ultra_high.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Ultra",
@@ -10522,8 +10673,8 @@
       "tokens": 56177,
       "lines": 614,
       "valid_html": true,
-      "file": "voxel_nemochonk_ultra_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_nemochonk_ultra_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_nemochonk_ultra_medium.jpg"
     },
     {
       "model": "NemoChonk-Nano-95B-A7B Ultra",
@@ -10536,8 +10687,8 @@
       "tokens": 51555,
       "lines": 796,
       "valid_html": true,
-      "file": "voxel_nemochonk_ultra_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_nemochonk_ultra_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_nemochonk_ultra_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10550,8 +10701,8 @@
       "tokens": 35237,
       "lines": 714,
       "valid_html": true,
-      "file": "voxel_glimmer_forge_025_unsloth_f16lora_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_forge_025_unsloth_f16lora_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_forge_025_unsloth_f16lora_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10564,8 +10715,8 @@
       "tokens": 24384,
       "lines": 536,
       "valid_html": true,
-      "file": "voxel_glimmer_forge_025_unsloth_f16lora_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_forge_025_unsloth_f16lora_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_forge_025_unsloth_f16lora_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10578,8 +10729,8 @@
       "tokens": 11618,
       "lines": 599,
       "valid_html": true,
-      "file": "voxel_glimmer_forge_025_unsloth_f16lora_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_forge_025_unsloth_f16lora_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_forge_025_unsloth_f16lora_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10592,8 +10743,8 @@
       "tokens": 8779,
       "lines": 451,
       "valid_html": true,
-      "file": "voxel_glimmer_forge_025_unsloth_f16lora_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_forge_025_unsloth_f16lora_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_forge_025_unsloth_f16lora_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10606,8 +10757,8 @@
       "tokens": 30614,
       "lines": 758,
       "valid_html": true,
-      "file": "voxel_glimmer_forge_025_run2_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_forge_025_run2_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_forge_025_run2_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10620,8 +10771,8 @@
       "tokens": 23388,
       "lines": 557,
       "valid_html": true,
-      "file": "voxel_glimmer_forge_025_run2_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_forge_025_run2_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_forge_025_run2_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10634,8 +10785,8 @@
       "tokens": 10232,
       "lines": 509,
       "valid_html": true,
-      "file": "voxel_glimmer_forge_025_run2_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_forge_025_run2_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_forge_025_run2_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10648,8 +10799,8 @@
       "tokens": 9045,
       "lines": 528,
       "valid_html": true,
-      "file": "voxel_glimmer_forge_025_run2_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_forge_025_run2_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_forge_025_run2_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10657,13 +10808,13 @@
       "runtime": "glimmer-turbo 0.7.5 (INT4)",
       "effort": "xhigh",
       "wall_s": 224.61,
-      "tg_tps": 196.0,
+      "tg_tps": 196,
       "speedup_pct": null,
       "tokens": 43967,
       "lines": 627,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_075_int4_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_075_int4_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_075_int4_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10676,8 +10827,8 @@
       "tokens": 23971,
       "lines": 756,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_075_int4_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_075_int4_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_075_int4_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10690,8 +10841,8 @@
       "tokens": 9504,
       "lines": 495,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_075_int4_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_075_int4_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_075_int4_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10704,8 +10855,8 @@
       "tokens": 8407,
       "lines": 599,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_075_int4_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_075_int4_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_075_int4_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10718,8 +10869,8 @@
       "tokens": 51024,
       "lines": 940,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_075_ud_q4kxl_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_075_ud_q4kxl_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_075_ud_q4kxl_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10732,8 +10883,8 @@
       "tokens": 29313,
       "lines": 643,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_075_ud_q4kxl_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_075_ud_q4kxl_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_075_ud_q4kxl_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10746,8 +10897,8 @@
       "tokens": 10504,
       "lines": 564,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_075_ud_q4kxl_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_075_ud_q4kxl_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_075_ud_q4kxl_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10760,8 +10911,8 @@
       "tokens": 9396,
       "lines": 647,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_075_ud_q4kxl_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_075_ud_q4kxl_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_075_ud_q4kxl_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10774,8 +10925,8 @@
       "tokens": 26892,
       "lines": 561,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_iq4xs_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_iq4xs_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_iq4xs_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10788,8 +10939,8 @@
       "tokens": 22631,
       "lines": 624,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_iq4xs_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_iq4xs_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_iq4xs_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10797,13 +10948,13 @@
       "runtime": "glimmer-turbo 0.8.0 (UD-IQ4_XS)",
       "effort": "medium",
       "wall_s": 49.17,
-      "tg_tps": 194.0,
+      "tg_tps": 194,
       "speedup_pct": null,
       "tokens": 9479,
       "lines": 398,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_iq4xs_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_iq4xs_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_iq4xs_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10811,13 +10962,13 @@
       "runtime": "glimmer-turbo 0.8.0 (UD-IQ4_XS)",
       "effort": "low",
       "wall_s": 28.29,
-      "tg_tps": 216.0,
+      "tg_tps": 216,
       "speedup_pct": null,
       "tokens": 6056,
       "lines": 300,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_iq4xs_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_iq4xs_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_iq4xs_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10830,8 +10981,8 @@
       "tokens": 30150,
       "lines": 622,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_q5km_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_q5km_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_q5km_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10844,8 +10995,8 @@
       "tokens": 19240,
       "lines": 527,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_q5km_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_q5km_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_q5km_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10858,8 +11009,8 @@
       "tokens": 11755,
       "lines": 653,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_q5km_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_q5km_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_q5km_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10872,8 +11023,8 @@
       "tokens": 10058,
       "lines": 443,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_q5km_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_q5km_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_q5km_low.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10886,8 +11037,8 @@
       "tokens": 29897,
       "lines": 660,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_q5kl_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_q5kl_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_q5kl_xhigh.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10900,8 +11051,8 @@
       "tokens": 15556,
       "lines": 552,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_q5kl_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_q5kl_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_q5kl_high.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10914,8 +11065,8 @@
       "tokens": 10204,
       "lines": 441,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_q5kl_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_q5kl_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_q5kl_medium.jpg"
     },
     {
       "model": "Muse-Glimmer-1.5-30B",
@@ -10928,8 +11079,8 @@
       "tokens": 10846,
       "lines": 602,
       "valid_html": true,
-      "file": "voxel_glimmer_turbo_080_ud_q5kl_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_glimmer_turbo_080_ud_q5kl_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_glimmer_turbo_080_ud_q5kl_low.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10942,8 +11093,8 @@
       "tokens": 12751,
       "lines": 456,
       "valid_html": true,
-      "file": "voxel_qwen4_strata_0194_ud35_q6kxl_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_qwen4_strata_0194_ud35_q6kxl_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_qwen4_strata_0194_ud35_q6kxl_xhigh.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10956,8 +11107,8 @@
       "tokens": 12282,
       "lines": 486,
       "valid_html": true,
-      "file": "voxel_qwen4_strata_0194_ud35_q6kxl_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_qwen4_strata_0194_ud35_q6kxl_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_qwen4_strata_0194_ud35_q6kxl_high.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10965,13 +11116,13 @@
       "runtime": "Strata 0.1.94 + MTP (UD3.5 Q6_K_XL)",
       "effort": "medium",
       "wall_s": 60.24,
-      "tg_tps": 192.0,
+      "tg_tps": 192,
       "speedup_pct": null,
       "tokens": 11538,
       "lines": 358,
       "valid_html": true,
-      "file": "voxel_qwen4_strata_0194_ud35_q6kxl_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_qwen4_strata_0194_ud35_q6kxl_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_qwen4_strata_0194_ud35_q6kxl_medium.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10984,8 +11135,8 @@
       "tokens": 6986,
       "lines": 317,
       "valid_html": true,
-      "file": "voxel_qwen4_strata_0194_ud35_q6kxl_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_qwen4_strata_0194_ud35_q6kxl_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_qwen4_strata_0194_ud35_q6kxl_low.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -10998,8 +11149,8 @@
       "tokens": 20253,
       "lines": 385,
       "valid_html": true,
-      "file": "voxel_qwen4_strata_0194_ud35_q4kxl_xhigh.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_qwen4_strata_0194_ud35_q4kxl_xhigh.html",
+      "preview_jpg": "previews/voxel_castle/voxel_qwen4_strata_0194_ud35_q4kxl_xhigh.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -11007,13 +11158,13 @@
       "runtime": "Strata 0.1.94 + MTP (UD3.5 Q4_K_XL)",
       "effort": "high",
       "wall_s": 40.34,
-      "tg_tps": 222.0,
+      "tg_tps": 222,
       "speedup_pct": null,
       "tokens": 8869,
       "lines": 347,
       "valid_html": true,
-      "file": "voxel_qwen4_strata_0194_ud35_q4kxl_high.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_qwen4_strata_0194_ud35_q4kxl_high.html",
+      "preview_jpg": "previews/voxel_castle/voxel_qwen4_strata_0194_ud35_q4kxl_high.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -11026,8 +11177,8 @@
       "tokens": 19233,
       "lines": 488,
       "valid_html": true,
-      "file": "voxel_qwen4_strata_0194_ud35_q4kxl_medium.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_qwen4_strata_0194_ud35_q4kxl_medium.html",
+      "preview_jpg": "previews/voxel_castle/voxel_qwen4_strata_0194_ud35_q4kxl_medium.jpg"
     },
     {
       "model": "Qwen4-35B-A3B",
@@ -11040,8 +11191,8 @@
       "tokens": 9911,
       "lines": 381,
       "valid_html": true,
-      "file": "voxel_qwen4_strata_0194_ud35_q4kxl_low.html",
-      "preview_jpg": null
+      "file": "demos/voxel_castle/voxel_qwen4_strata_0194_ud35_q4kxl_low.html",
+      "preview_jpg": "previews/voxel_castle/voxel_qwen4_strata_0194_ud35_q4kxl_low.jpg"
     }
   ],
   "llama_bench": [
