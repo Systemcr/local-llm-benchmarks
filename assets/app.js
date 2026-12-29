@@ -37,6 +37,7 @@ const state = {
 
 // Curated champion configurations (1 clean representative per hardware/runtime/model family, reasoning=low, ANT/GOOGL/NVDA)
 const CHAMPION_KEYS = [
+  { batch: "AL", model: "Qwen4-35B-A3B", shortLabel: "[3090] Qwen4 Strata UD3.5 Q4_K_XL (AL)", note: "Strata 0.1.94 + MTP UD3.5 Q4_K_XL (192K ctx, 15.39m avg, 198.6 t/s decode, 9,122 t/s prefill, 3 retries, 0 empty, 12/12 valid 3D)" },
   { batch: "AK", model: "Qwen4-35B-A3B", shortLabel: "[3090] Qwen4 Strata UD3.5 Q6_K_XL (AK)", note: "Strata 0.1.94 + MTP UD3.5 Q6_K_XL (192K ctx, 18.96m avg, 157.5 t/s decode, 6,228 t/s prefill, 4 retries, 0 claims)" },
   { batch: "AJ", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.8.0 (UD-Q5_K_L)", note: "glimmer-turbo-win 0.8.0 UD-Q5_K_L (256K ctx, 1 slot, 6.26m avg, 115.5 t/s decode, 4,059 t/s prefill, 1 retry, 12/12 valid 3D)" },
   { batch: "AI", model: "Muse-Glimmer-1.5-30B", shortLabel: "[3090] Muse · glimmer-turbo 0.8.0 (UD-Q5_K_M)", note: "glimmer-turbo-win 0.8.0 UD-Q5_K_M (256K ctx, 1 slot, 6.24m avg, 119.1 t/s decode, 4,464 t/s prefill, 12/12 valid 3D)" },
