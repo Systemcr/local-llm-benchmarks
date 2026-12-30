@@ -10,7 +10,7 @@ import {
   renderEffortTaxChart,
   renderLlamaBenchCharts,
   renderArenaCharts
-} from "./charts.js?v=20261227-aj1";
+} from "./charts.js?v=20261230-am1";
 
 let DATA = null;
 
