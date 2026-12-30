@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voxel Fantasy Castle and Medieval Village</title>
+<style>
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #a9c9df;
+  }
+  canvas {
+    display: block;
+  }
+  #hud {
+    position: fixed;
+    top: 16px;
+    left: 18px;
+    pointer-events: none;
+    color: #fff8df;
+    font-family: Georgia, serif;
+    text-shadow: 0 2px 4px rgba(0,0,0,.55);
+  }
+  #hud h1 {
+    margin: 0 0 5px;
+    font-size: 24px;
+    letter-spacing: 1px;
+  }
+  #hud p {
+    margin: 0;
+    font: 13px Arial, sans-serif;
+    opacity: .9;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="hud">
+  <h1>The Voxel Kingdom</h1>
+  <p>Drag to orbit · Scroll to zoom · Right-drag to pan</p>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xa9c9df);
+scene.fog = new THREE.Fog(0xa9c9df, 140, 260);
+
+const camera = new THREE.PerspectiveCamera(
+  42, innerWidth / innerHeight, 0.1, 500
+);
+camera.position.set(78, 68, 88);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(-2, 4, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.minDistance = 25;
+controls.maxDistance = 200;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.update();
+
+const hemi = new THREE.HemisphereLight(0xdcefff, 0x526044, 1.55);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff0cf, 3.0);
+sun.position.set(38, 72, 28);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -82;
+sun.shadow.camera.right = 82;
+sun.shadow.camera.top = 82;
+sun.shadow.camera.bottom = -82;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 180;
+sun.shadow.bias = -0.00025;
+sun.shadow.normalBias = 0.035;
+sun.target.position.set(0, 0, 0);
+scene.add(sun, sun.target);
+
+const fill = new THREE.DirectionalLight(0x9fc8ff, 0.45);
+fill.position.set(-45, 30, -50);
+scene.add(fill);
+
+function mulberry32(a) {
+  return function() {
+    a |= 0;
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const random = mulberry32(741852);
+
+function varied(hex, amount = 0.1) {
+  const color = new THREE.Color(hex);
+  color.multiplyScalar(1 + (random() - 0.5) * amount * 2);
+  return color;
+}
+
+const solidItems = [];
+const glowItems = [];
+
+function addBox(x, y, z, sx, sy, sz, color, glow = false, ry = 0) {
+  (glow ? glowItems : solidItems).push({ x, y, z, sx, sy, sz, color, ry });
+}
+
+function makeInstances(items, emissive = false) {
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: emissive ? 0.45 : 0.88,
+    metalness: emissive ? 0.05 : 0.02,
+    emissive: emissive ? 0xffa43c : 0x000000,
+    emissiveIntensity: emissive ? 1.65 : 0
+  });
+
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    material,
+    items.length
+  );
+  const dummy = new THREE.Object3D();
+
+  items.forEach((b, i) => {
+    dummy.position.set(b.x, b.y, b.z);
+    dummy.rotation.set(0, b.ry, 0);
+    dummy.scale.set(b.sx, b.sy, b.sz);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+
+    const color = b.color && b.color.isColor
+      ? b.color
+      : new THREE.Color(b.color);
+    mesh.setColorAt(i, color);
+  });
+
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.castShadow = !emissive;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  return mesh;
+}
+
+const GROUND = 1.12;
+const B = GROUND;
+
+// Voxel terrain with a carved river channel.
+for (let x = -64; x <= 64; x += 2) {
+  for (let z = -54; z <= 54; z += 2) {
+    if (x >= 8 && x <= 22) {
+      addBox(x, -0.75, z, 1.98, 0.5, 1.98, varied(0x49443c, 0.18));
+    } else {
+      addBox(x, 0, z, 1.98, 2, 1.98, varied(0x6b563c, 0.18));
+      const grass = random() > 0.08 ? 0x5f8f4e : 0x789a50;
+      addBox(x, 1.04, z, 2, 0.16, 2, varied(grass, 0.15));
+    }
+  }
+}
+
+function pathX(x1, x2, z, width = 4) {
+  for (let x = x1; x <= x2; x += 1) {
+    for (let dz = -width / 2 + 0.5; dz < width / 2; dz += 1) {
+      addBox(
+        x, B + 0.09, z + dz,
+        0.96, 0.12, 0.96,
+        varied(0x8b8577, 0.2)
+      );
+    }
+  }
+}
+
+function pathZ(z1, z2, x, width = 4) {
+  for (let z = z1; z <= z2; z += 1) {
+    for (let dx = -width / 2 + 0.5; dx < width / 2; dx += 1) {
+      addBox(
+        x + dx, B + 0.09, z,
+        0.96, 0.12, 0.96,
+        varied(0x8b8577, 0.2)
+      );
+    }
+  }
+}
+
+pathX(-8, 5, 0, 4);
+pathX(25, 60, 0, 4);
+pathZ(1, 13, 36, 3);
+
+// Castle courtyard.
+addBox(-27, B + 0.04, -8, 34, 0.08, 30, varied(0x827e75, 0.08));
+
+function wallX(x, z1, z2, height = 10) {
+  for (let z = z1; z < z2; z += 2) {
+    const len = Math.min(2, z2 - z);
+    for (let y = 0; y < height; y += 2) {
+      const sy = Math.min(2, height - y);
+      addBox(
+        x, B + y + sy / 2, z + len / 2,
+        2.1, sy, len,
+        varied(0x918d84, 0.14)
+      );
+    }
+  }
+  for (let z = z1; z < z2; z += 4) {
+    addBox(
+      x, B + height + 1, z + 1,
+      2.4, 2, 2,
+      varied(0x9a958b, 0.12)
+    );
+  }
+}
+
+function wallZ(z, x1, x2, height = 10) {
+  for (let x = x1; x < x2; x += 2) {
+    const len = Math.min(2, x2 - x);
+    for (let y = 0; y < height; y += 2) {
+      const sy = Math.min(2, height - y);
+      addBox(
+        x + len / 2, B + y + sy / 2, z,
+        len, sy, 2.1,
+        varied(0x918d84, 0.14)
+      );
+    }
+  }
+  for (let x = x1; x < x2; x += 4) {
+    addBox(
+      x + 1, B + height + 1, z,
+      2, 2, 2.4,
+      varied(0x9a958b, 0.12)
+    );
+  }
+}
+
+wallX(-45, -24, 8);
+wallZ(-24, -45, -9);
+wallZ(8, -45, -9);
+wallX(-9, -24, -3);
+wallX(-9, 3, 8);
+
+// Gate arch, door, and portcullis.
+addBox(-9, B + 8, 0, 2.1, 4, 6, varied(0x948f86, 0.1));
+for (const z of [-2, 0, 2]) {
+  addBox(-9, B + 11, z, 2.4, 2, 2, varied(0x9a958b, 0.1));
+}
+addBox(-7.84, B + 3, 0, 0.14, 6, 4.8, 0x24211e);
+for (const z of [-1.6, -0.8, 0, 0.8, 1.6]) {
+  addBox(-7.68, B + 3, z, 0.18, 5.8, 0.16, 0x3d352d);
+}
+for (const y of [B + 1.2, B + 3, B + 4.8]) {
+  addBox(-7.62, y, 0, 0.2, 0.18, 4.8, 0x3d352d);
+}
+addBox(-7.5, B + 6.2, -3.2, 0.5, 0.7, 0.5, 0xffc66d, true);
+addBox(-7.5, B + 6.2, 3.2, 0.5, 0.7, 0.5, 0xffc66d, true);
+
+function roundTower(cx, cz, r, h, roof, roofColor = 0x46527a) {
+  for (let y = 0; y < h; y += 2) {
+    for (let dx = -r; dx <= r; dx += 2) {
+      for (let dz = -r; dz <= r; dz += 2) {
+        if (dx * dx + dz * dz <= (r + 0.6) * (r + 0.6)) {
+          addBox(
+            cx + dx, B + y + 1, cz + dz,
+            2.04, 2, 2.04,
+            varied(0x918d84, 0.14)
+          );
+        }
+      }
+    }
+  }
+
+  for (let dx = -r; dx <= r; dx += 2) {
+    for (let dz = -r; dz <= r; dz += 2) {
+      const d2 = dx * dx + dz * dz;
+      const merlon =
+        d2 > (r - 1.2) * (r - 1.2) &&
+        d2 <= (r + 0.6) * (r + 0.6) &&
+        ((dx + r) / 2 + (dz + r) / 2) % 2 === 0;
+      if (merlon) {
+        addBox(
+          cx + dx, B + h + 1, cz + dz,
+          2.1, 2, 2.1,
+          varied(0x9a958b, 0.12)
+        );
+      }
+    }
+  }
+
+  addBox(cx, B + 5, cz + r + 1.05, 0.8, 2, 0.16, 0x27282a);
+  addBox(cx, B + 10, cz - r - 1.05, 0.8, 1.6, 0.16, 0x27282a);
+  addBox(cx + r + 1.05, B + 7, cz, 0.16, 2, 0.8, 0x27282a);
+  addBox(cx - r - 1.05, B + 11, cz, 0.16, 1.6, 0.8, 0xffc66d, true);
+
+  if (roof) {
+    for (let i = 0; i < r; i++) {
+      const size = 2 * (r + 1 - i);
+      addBox(
+        cx, B + h + 2 + i * 1.35, cz,
+        size, 1.35, size,
+        varied(roofColor, 0.09)
+      );
+    }
+    const topY = B + h + 2 + (r - 1) * 1.35 + 0.675;
+    addBox(cx, topY + 0.8, cz, 0.5, 1.6, 0.5, 0xd8b75a);
+    addBox(cx, topY + 2.1, cz, 0.18, 3, 0.18, 0x3a2a1f);
+    addBox(cx, topY + 2.5, cz + 1, 0.15, 1.2, 2, 0xa83c46);
+  } else {
+    addBox(cx, B + h + 2.2, cz, 0.18, 3.5, 0.18, 0x3a2a1f);
+    addBox(cx, B + h + 2.8, cz + 1, 0.15, 1.2, 2, 0xa83c46);
+  }
+}
+
+roundTower(-45, -24, 4, 16, true, 0x46527a);
+roundTower(-9, -24, 4, 16, true, 0x554674);
+roundTower(-45, 8, 4, 16, false);
+roundTower(-9, -5, 3, 14, false);
+roundTower(-9, 5, 3, 14, false, 0x46527a);
+
+// Arrow slits on the outer curtain walls.
+for (const z of [-18, -10, 0]) {
+  addBox(-46.12, B + 5, z, 0.16, 2, 0.7, 0x292a29);
+}
+for (const x of [-38, -28, -18]) {
+  addBox(x, B + 5, 9.12, 0.7, 2, 0.16, 0x292a29);
+  addBox(x, B + 5, -25.12, 0.7, 2, 0.16, 0x292a29);
+}
+for (const z of [-18, -10, 6]) {
+  addBox(-7.84, B + 5, z, 0.16, 2, 0.7, 0x292a29);
+}
+
+// Central keep.
+const keepX = -28;
+const keepZ = -10;
+addBox(keepX, B + 1, keepZ, 16, 2, 16, varied(0x7f7b74, 0.08));
+
+for (let y = 0; y < 20; y += 2) {
+  for (let dx = -7; dx <= 7; dx += 2) {
+    addBox(keepX + dx, B + y + 1, keepZ - 7, 2, 2, 2.1, varied(0x969188, 0.12));
+    addBox(keepX + dx, B + y + 1, keepZ + 7, 2, 2, 2.1, varied(0x969188, 0.12));
+  }
+  for (let dz = -5; dz <= 5; dz += 2) {
+    addBox(keepX - 7, B + y + 1, keepZ + dz, 2.1, 2, 2, varied(0x969188, 0.12));
+    addBox(keepX + 7, B + y + 1, keepZ + dz, 2.1, 2, 2, varied(0x969188, 0.12));
+  }
+}
+
+for (const dx of [-7.6, 7.6]) {
+  for (const dz of [-7.6, 7.6]) {
+    addBox(keepX + dx, B + 10, keepZ + dz, 2, 20, 2, varied(0x827e77, 0.1));
+  }
+}
+
+for (const y of [6, 13]) {
+  for (const z of [-13, -7]) {
+    addBox(
+      keepX + 7.12, B + y, z,
+      0.16, 1.8, 1.1,
+      y === 13 ? 0xffc66d : 0x27282a,
+      y === 13
+    );
+  }
+  for (const x of [-32, -24]) {
+    addBox(
+      x, B + y, keepZ + 7.12,
+      1.1, 1.8, 0.16,
+      y === 6 ? 0x27282a : 0xffc66d,
+      y === 6 ? false : true
+    );
+  }
+}
+
+addBox(keepX + 7.15, B + 2.5, keepZ, 0.2, 5, 2.5, 0x4a3021);
+addBox(keepX + 8.2, B + 0.25, keepZ, 2, 0.5, 4, varied(0x8c867c, 0.08));
+addBox(keepX + 8.2, B + 17, keepZ, 0.18, 3, 0.18, 0x3a2a1f);
+addBox(keepX + 8.2, B + 17.7, keepZ + 1, 0.15, 1.2, 2, 0x9e3540);
+
+addBox(keepX, B + 20.2, keepZ, 16, 0.4, 16, 0x3d3b3a);
+for (let i = 0; i < 7; i++) {
+  addBox(
+    keepX, B + 20.85 + i * 1.25, keepZ,
+    16 - i * 2, 1.25, 16 - i * 2,
+    varied(0x4d587f, 0.08)
+  );
+}
+addBox(keepX, B + 29.6, keepZ, 0.55, 1.6, 0.55, 0xd8b75a);
+addBox(keepX, B + 31, keepZ, 0.18, 3, 0.18, 0x3a2a1f);
+addBox(keepX, B + 31.6, keepZ + 1, 0.15, 1.2, 2, 0xa83c46);
+
+// Arched stone and wooden bridge.
+for (let x = 5; x <= 25; x += 1) {
+  const t = (x - 5) / 20;
+  const deckY = B + 0.2 + 1.5 * Math.sin(Math.PI * t);
+
+  addBox(x, deckY, 0, 1.02, 0.25, 5.2, varied(0x765034, 0.16));
+
+  for (const z of [-2.7, 2.7]) {
+    addBox(x, deckY - 0.45, z, 0.96, 0.7, 1, varied(0x8c877e, 0.12));
+  }
+
+  if ((x - 5) % 4 === 0) {
+    for (const z of [-2.9, 2.9]) {
+      addBox(x, deckY + 1, z, 0.35, 2, 0.35, 0x4c3424);
+    }
+  }
+
+  if (x < 25) {
+    const nextT = (x + 1 - 5) / 20;
+    const nextY = B + 0.2 + 1.5 * Math.sin(Math.PI * nextT);
+    for (const z of [-2.9, 2.9]) {
+      addBox(
+        x + 0.5,
+        (deckY + nextY) / 2 + 1.45,
+        z,
+        1.05, 0.22, 0.22,
+        0x513722
+      );
+    }
+  }
+}
+
+for (const x of [5, 25]) {
+  for (const z of [-2.7, 2.7]) {
+    addBox(x, B - 0.1, z, 2.2, 2.4, 1.4, varied(0x7e7a72, 0.1));
+  }
+}
+
+// Medieval houses.
+function house(x, z, w, d, h, roofColor, wallColor = 0xd8c79f, ridge = "x") {
+  addBox(x, B + h / 2, z, w, h, d, varied(wallColor, 0.06));
+  addBox(x, B + 0.35, z, w + 0.3, 0.7, d + 0.3, varied(0x77716a, 0.1));
+
+  const timber = 0x51382a;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      addBox(
+        x + sx * (w / 2 - 0.15), B + h / 2,
+        z + sz * (d / 2 - 0.15),
+        0.35, h, 0.35, timber
+      );
+    }
+  }
+
+  addBox(x, B + h * 0.55, z + d / 2 + 0.05, w, 0.25, 0.18, timber);
+  addBox(x, B + h * 0.55, z - d / 2 - 0.05, w, 0.25, 0.18, timber);
+  addBox(x + w / 2 + 0.05, B + h * 0.55, z, 0.18, 0.25, d, timber);
+
+  addBox(x, B + 1.25, z + d / 2 + 0.1, 1.3, 2.5, 0.18, 0x493021);
+  addBox(x - w * 0.28, B + h * 0.58, z + d / 2 + 0.12, 1.1, 1.2, 0.15, 0xffc66d, true);
+  addBox(x + w * 0.28, B + h * 0.58, z + d / 2 + 0.12, 1.1, 1.2, 0.15, 0x2c2b28);
+  addBox(x + w / 2 + 0.12, B + h * 0.58, z, 0.15, 1.2, 1.1, 0xffc66d, true);
+
+  for (let i = 0; 10; i++) {
+    if (ridge === "x") {
+      const depth = d + 2 - i * 2;
+      if (depth <= 0) break;
+      addBox(
+        x, B + h + 0.45 + i * 0.8, z,
+        w + 2, 0.8, depth,
+        varied(roofColor, 0.09)
+      );
+    } else {
+      const width = w + 2 - i * 2;
+      if (width <= 0) break;
+      addBox(
+        x, B + h + 0.45 + i * 0.8, z,
+        width, 0.8, d + 2,
+        varied(roofColor, 0.09)
+      );
+    }
+  }
+
+  addBox(
+    x + w * 0.28, B + h + 2.2, z - d * 0.2,
+    1, 4.5, 1,
+    varied(0x817b72, 0.1)
+  );
+}
+
+house(36, -18, 8, 7, 5, 0x9c4f3d);
+house(49, -18, 10, 8, 6, 0x6d4c41, 0xc9b98f, "z");
+house(37, 15, 8, 8, 5, 0x7d4b37);
+house(50, 17, 10, 8, 6, 0x94483d, 0xd8c79f, "z");
+house(37, 30, 9, 7, 5, 0x5b6c7a);
+house(52, 31, 8, 8, 5, 0x9c4f3d);
+
+// Market stall.
+function stall(x, z, awningColor) {
+  for (const dx of [-1.6, 1.6]) {
+    for (const dz of [-1.2, 1.2]) {
+      addBox(x + dx, B + 1.5, z + dz, 0.25, 3, 0.25, 0x513824);
+    }
+  }
+  addBox(x, B + 1, z, 3.4, 0.25, 2.4, 0x6b472d);
+  addBox(x, B + 3.2, z, 4, 0.2, 3, awningColor);
+  addBox(x, B + 2.85, z - 1.42, 4, 0.7, 0.18, awningColor);
+  addBox(x - 0.8, B + 1.35, z, 0.5, 0.5, 0.6, 0xd49a3a);
+  addBox(x, B + 1.35, z, 0.5, 0.5, 0.6, 0x8f4938);
+  addBox(x + 0.8, B + 1.35, z, 0.5, 0.5, 0.6, 0x6c9148);
+}
+stall(32, 8, 0xb64d47);
+stall(46, -5, 0x4c7891);
+
+// Village well.
+const wellX = 43;
+const wellZ = 7;
+for (let i = 0; i < 8; i++) {
+  const a = i * Math.PI / 4;
+  addBox(
+    wellX + Math.cos(a) * 1.5,
+    B + 0.5,
+    wellZ + Math.sin(a) * 1.5,
+    0.85, 1, 0.85,
+    varied(0x858078, 0.1)
+  );
+}
+addBox(wellX, B + 0.35, wellZ, 2.1, 0.15, 2.1, 0x4b9db5);
+for (const dx of [-1.5, 1.5]) {
+  addBox(wellX + dx, B + 2, wellZ, 0.25, 4, 0.25, 0x51382a);
+}
+addBox(wellX, B + 4, wellZ, 4, 0.3, 3.2, 0x6b4432);
+
+// Lamps along the village road.
+function lamp(x, z) {
+  addBox(x, B + 1.5, z, 0.25, 3, 0.25, 0x413127);
+  addBox(x, B + 3.15, z, 0.65, 0.65, 0.65, 0xffc66d, true);
+  addBox(x, B + 3.65, z, 0.9, 0.18, 0.9, 0x413127);
+}
+for (const x of [29, 35, 45, 54]) lamp(x, 3);
+
+// Fences and a fenced crop field.
+function fence(x1, z1, x2, z2) {
+  const mx = (x1 + x2) / 2;
+  const mz = (z1 + z2) / 2;
+  if (Math.abs(x2 - x1) < 0.01) {
+    const len = Math.abs(z2 - z1);
+    addBox(x1, B + 1, mz, 0.18, 0.18, len, 0x5a3b26);
+    addBox(x1, B + 2, mz, 0.18, 0.18, len, 0x5a3b26);
+    for (let z = Math.min(z1, z2); z <= Math.max(z1, z2); z += 2) {
+      addBox(x1, B + 1.25, z, 0.35, 2.5, 0.35, 0x513824);
+    }
+  } else {
+    const len = Math.abs(x2 - x1);
+    addBox(mx, B + 1, z1, len, 0.18, 0.18, 0x5a3b26);
+    addBox(mx, B + 2, z1, len, 0.18, 0.18, 0x5a3b26);
+    for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x += 2) {
+      addBox(x, B + 1.25, z1, 0.35, 2.5, 0.35, 0x513824);
+    }
+  }
+}
+fence(46, -40, 61, -40);
+fence(46, -26, 61, -26);
+fence(46, -40, 46, -26);
+fence(61, -40, 61, -26);
+
+for (let row = 0; row < 4; row++) {
+  for (let i = 0; i < 8; i++) {
+    addBox(
+      48 + i * 1.5,
+      B + 0.3 + (i % 2) * 0.08,
+      -37 + row * 3,
+      0.75, 0.65, 0.75,
+      varied((row + i) % 3 === 0 ? 0xd0a846 : 0x6f9945, 0.15)
+    );
+  }
+}
+
+// Trees and pines.
+function tree(x, z, s = 1) {
+  const trunkH = (4 + Math.floor(random() * 3)) * s;
+  addBox(
+    x, B + trunkH / 2, z,
+    1.2 * s, trunkH, 1.2 * s,
+    varied(0x654329, 0.12)
+  );
+
+  const crownY = B + trunkH;
+  for (let ix = -2; ix <= 2; ix++) {
+    for (let iy = -1; iy <= 2; iy++) {
+      for (let iz = -2; iz <= 2; iz++) {
+        const distance = ix * ix + iz * iz + (iy + 0.5) * (iy + 0.5) * 1.5;
+        if (distance <= 4.5 && random() > 0.12) {
+          const leafColor = random() > 0.25 ? 0x3f7748 : 0x59894d;
+          addBox(
+            x + ix * 1.55 * s,
+            crownY + iy * 1.55 * s + 1,
+            z + iz * 1.55 * s,
+            1.65 * s, 1.65 * s, 1.65 * s,
+            varied(leafColor, 0.16)
+          );
+        }
+      }
+    }
+  }
+}
+
+function pine(x, z, s = 1) {
+  const h = 6 * s;
+  addBox(x, B + h / 2, z, 1.1 * s, h, 1.1 * s, 0x5b3d28);
+  for (let i = 0; i < 5; i++) {
+    const size = (5 - i) * 1.6 * s;
+    addBox(
+      x, B + h - 1 + i * 1.4 * s, z,
+      size, 1.5 * s, size,
+      varied(i % 2 ? 0x345f42 : 0x3f6d46, 0.12)
+    );
+  }
+}
+
+function treeBlocked(x, z) {
+  if (x > 3 && x < 27) return true;
+  if (x > -50 && x < -5 && z > -28 && z < 12) return true;
+  if (x > 29 && x < 62 && z > -25 && z < 39) return true;
+  if (Math.abs(z) < 4 && x > -10 && x < 62) return true;
+  if (x > 45 && x < 63 && z > -42 && z < -25) return true;
+  return false;
+}
+
+const placedTrees = [];
+let attempts = 0;
+while (placedTrees.length < 56 && attempts++ < 1200) {
+  const x = -62 + random() * 124;
+  const z = -50 + random() * 100;
+  if (treeBlocked(x, z)) continue;
+  if (placedTrees.some(t => Math.hypot(t.x - x, t.z - z) < 7)) continue;
+  placedTrees.push({ x, z });
+  tree(x, z, 0.85 + random() * 0.35);
+}
+
+tree(0, 32, 1.1);
+tree(2, -34, 1);
+tree(-55, 25, 1.15);
+tree(-56, -38, 1);
+tree(28, 34, 0.95);
+tree(28, -30, 1.1);
+pine(4, 40, 1);
+pine(-2, -42, 1.1);
+pine(-54, 38, 1);
+pine(63, 20, 1);
+
+// Riverbank rocks.
+for (let z = -50; z <= 50; z += 6) {
+  if (Math.abs(z) < 5) continue;
+  addBox(5 + random() * 1.5, B + 0.3, z, 1.4, 0.8, 1.6, varied(0x77756d, 0.15));
+  addBox(24 + random() * 1.5, B + 0.3, z + 2, 1.5, 0.9, 1.3, varied(0x77756d, 0.15));
+}
+
+// Tiny voxel flowers.
+for (let i = 0; i < 180; i++) {
+  const x = -62 + random() * 124;
+  const z = -50 + random() * 100;
+  if ((x >= 7 && x <= 23) || treeBlocked(x, z)) continue;
+  const colors = [0xe8d36a, 0xd66b76, 0xe6e1cf, 0x9a74b5];
+  addBox(x, B + 0.22, z, 0.25, 0.35, 0.25, colors[Math.floor(random() * colors.length)]);
+}
+
+makeInstances(solidItems);
+makeInstances(glowItems, true);
+
+// Animated voxel river.
+const riverBase = new THREE.Mesh(
+  new THREE.BoxGeometry(16, 0.12, 110),
+  new THREE.MeshStandardMaterial({
+    color: 0x2f8fb3,
+    transparent: true,
+    opacity: 0.75,
+    roughness: 0.25,
+    metalness: 0.1,
+    depthWrite: false
+  })
+);
+riverBase.position.set(15, 0.17, 0);
+riverBase.receiveShadow = true;
+riverBase.renderOrder = 0;
+scene.add(riverBase);
+
+const waterCells = [];
+for (let x = 8; x <= 22; x += 2) {
+  for (let z = -54; z <= 54; z += 2) {
+    waterCells.push({
+      x, z,
+      phase: random() * Math.PI * 2
+    });
+  }
+}
+
+const waterMaterial = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  transparent: true,
+  opacity: 0.82,
+  roughness: 0.22,
+  metalness: 0.18,
+  depthWrite: false
+});
+const waterMesh = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(1, 1, 1),
+  waterMaterial,
+  waterCells.length
+);
+waterMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+waterMesh.receiveShadow = true;
+waterMesh.frustumCulled = false;
+waterMesh.renderOrder = 1;
+
+const waterDummy = new THREE.Object3D();
+waterCells.forEach((cell, i) => {
+  waterMesh.setColorAt(i, varied(0x2c8eb5, 0.25));
+});
+if (waterMesh.instanceColor) waterMesh.instanceColor.needsUpdate = true;
+scene.add(waterMesh);
+
+const ripples = [];
+for (let i = 0; i < 90; i++) {
+  ripples.push({
+    x: 8 + random() * 14,
+    offset: random() * 110,
+    speed: 0.8 + random() * 1.4,
+    phase: random() * Math.PI * 2,
+    len: 0.5 + random() * 1.2
+  });
+}
+
+const rippleMesh = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(1, 1, 1),
+  new THREE.MeshBasicMaterial({
+    color: 0xc5f2ff,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false
+  }),
+  ripples.length
+);
+rippleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+rippleMesh.frustumCulled = false;
+rippleMesh.renderOrder = 2;
+scene.add(rippleMesh);
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  waterCells.forEach((cell, i) => {
+    waterDummy.position.set(
+      cell.x,
+      0.3 + Math.sin(t * 1.8 + cell.phase + cell.z * 0.08) * 0.045,
+      cell.z
+    );
+    waterDummy.rotation.set(0, 0, 0);
+    waterDummy.scale.set(1.98, 0.12, 1.98);
+    waterDummy.updateMatrix();
+    waterMesh.setMatrixAt(i, waterDummy.matrix);
+  });
+  waterMesh.instanceMatrix.needsUpdate = true;
+
+  ripples.forEach((r, i) => {
+    const z = -55 + ((r.offset + t * r.speed) % 110);
+    waterDummy.position.set(
+      r.x,
+      0.4 + Math.sin(t * 2 + r.phase) * 0.02,
+      z
+    );
+    waterDummy.rotation.set(0, 0, 0);
+    waterDummy.scale.set(
+      r.len * (0.8 + 0.2 * Math.sin(t * 2 + r.phase)),
+      0.045,
+      0.22
+    );
+    waterDummy.updateMatrix();
+    rippleMesh.setMatrixAt(i, waterDummy.matrix);
+  });
+  rippleMesh.instanceMatrix.needsUpdate = true;
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+});
+</script>
+</body>
+</html>

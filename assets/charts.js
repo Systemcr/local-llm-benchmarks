@@ -22,6 +22,7 @@ export const COLORS = {
 export function seriesColor(item) {
   const rt = (item.runtime || "").toLowerCase();
   const fam = (item.family || "").toLowerCase();
+  if (rt.includes("iq3_s") && (rt.includes("nemochonk") || fam === "nemochonk")) return "#f59e0b";
   if (rt.includes("nemochonk ultra") || (item.model || "").toLowerCase().includes("ultra")) return "#ef4444";
   if (rt.includes("nemochonk") || fam === "nemochonk") return "#fb923c";
   if (rt.includes("forge")) return "#f472b6";

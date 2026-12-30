@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxel Fantasy Castle</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; left: 12px; bottom: 12px;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #d6ecff; background: rgba(10, 20, 40, 0.55);
+    padding: 8px 12px; border-radius: 8px;
+    pointer-events: none; user-select: none;
+    letter-spacing: 0.02em;
+  }
+</style>
+</head>
+<body>
+<div id="hud">Voxel Fantasy Castle · drag to orbit · scroll to zoom</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   PALETTE
+   ============================================================ */
+const C = {
+  grass:    0x74b04a,
+  grass2:   0x66a243,
+  dirt:     0x8a6a45,
+  stone:    0x8f8f8f,
+  stoneDark:0x74747a,
+  sand:     0xd9c9a0,
+  wall:     0xbdb5a8,
+  wallDark: 0x9a9285,
+  tower:    0xa9a196,
+  roof:     0xa8443c,
+  roofDark: 0x8a352e,
+  wood:     0x7c5837,
+  woodDark: 0x5d4128,
+  leaves1:  0x3f8f3a,
+  leaves2:  0x4ea347,
+  leaves3:  0x33702f,
+  trunk:    0x6b4a2c,
+  window:   0x27384f,
+  gold:     0xd9a441,
+  path:     0xb9a882,
+};
+
+/* ============================================================
+   SEEDED RANDOM
+   ============================================================ */
+let _seed = 20240607 >>> 0;
+function rnd() {
+  _seed = (_seed * 1664525 + 1013904223) >>> 0;
+  return _seed / 4294967296;
+}
+
+/* ============================================================
+   VALUE NOISE
+   ============================================================ */
+function hash2(x, y) {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi),     b = hash2(xi + 1, yi);
+  const c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+function fbm(x, z) {
+  return vnoise(x * 0.055, z * 0.055) * 0.65 +
+         vnoise(x * 0.12 + 40, z * 0.12 + 40) * 0.35;
+}
+
+/* ============================================================
+   WORLD / TERRAIN
+   ============================================================ */
+const HALF = 60;
+const N = HALF * 2 + 1;
+
+function riverCenter(z) {
+  return 8 * Math.sin(z * 0.04) + 3 * Math.sin(z * 0.11);
+}
+function inCastleArea(x, z) {
+  return x >= -54 && x <= -24 && z >= -14 && z <= 14;
+}
+function inVillageArea(x, z) {
+  return x >= 24 && x <= 54 && z >= -14 && z <= 14;
+}
+
+function terrainHeight(x, z) {
+  let h = 1 + Math.round(fbm(x, z) * 2);          // 1..3
+  if (inCastleArea(x, z) || inVillageArea(x, z)) h = 3;
+  if (Math.abs(z) <= 3 && Math.abs(x) <= 16) h = 2; // bridge approach
+  const d = Math.abs(x - riverCenter(z));
+  if (d < 3.5)      h = -3;                        // deep riverbed
+  else if (d < 5.5) h = Math.min(h, -2);
+  else if (d < 7.5) h = Math.min(h, -1);
+  else if (d < 9.5) h = Math.min(h, 0);
+  return h;
+}
+
+const heights = new Int8Array(N * N);
+for (let i = 0; i < N; i++) {
+  const x = i - HALF;
+  for (let j = 0; j < N; j++) {
+    const z = j - HALF;
+    heights[i * N + j] = terrainHeight(x, z);
+  }
+}
+function getH(x, z) {
+  const i = x + HALF, j = z + HALF;
+  if (i < 0 || i >= N || j < 0 || j >= N) return -99;
+  return heights[i * N + j];
+}
+
+/* ============================================================
+   VOXEL STORE
+   ============================================================ */
+const voxels = [];
+const index  = new Map();
+const OFF = 128;
+const vk = (x, y, z) => ((x + OFF) * 65536) + ((y + OFF) * 256) + (z + OFF);
+
+function add(x, y, z, color) {
+  const k = vk(x, y, z);
+  const idx = index.get(k);
+  if (idx !== undefined) {
+    voxels[idx][3] = color;            // overwrite color
+  } else {
+    index.set(k, voxels.length);
+    voxels.push([x, y, z, color]);
+  }
+}
+function box(x0, x1, y0, y1, z0, z1, color) {
+  for (let x = x0; x <= x1; x++)
+    for (let y = y0; y <= y1; y++)
+      for (let z = z0; z <= z1; z++)
+        add(x, y, z, color);
+}
+
+/* ============================================================
+   TERRAIN VOXELS (surface only)
+   ============================================================ */
+for (let i = 0; i < N; i++) {
+  const x = i - HALF;
+  for (let j = 0; j < N; j++) {
+    const z = j - HALF;
+    const H = heights[i * N + j];
+
+    let m = H;
+    if (i > 0)     m = Math.min(m, heights[(i - 1) * N + j]);
+    if (i < N - 1) m = Math.min(m, heights[(i + 1) * N + j]);
+    if (j > 0)     m = Math.min(m, heights[i * N + j - 1]);
+    if (j < N - 1) m = Math.min(m, heights[i * N + j + 1]);
+
+    for (let y = m; y <= H; y++) {
+      let col;
+      if (y === H)      col = (H >= 1) ? ((rnd() < 0.5) ? C.grass : C.grass2) : C.sand;
+      else if (y < 0)   col = C.stone;
+      else if (y === 0) col = C.sand;
+      else              col = C.dirt;
+      add(x, y, z, col);
+    }
+  }
+}
+
+/* ============================================================
+   CASTLE
+   ============================================================ */
+const CB = 4;                       // castle base (above plateau H=3)
+const WX0 = -48, WX1 = -28, WZ0 = -10, WZ1 = 10;
+const WH = 9;                       // wall height
+
+// --- curtain walls ---
+box(WX0, WX0 + 1, CB, CB + WH - 1, WZ0, WZ1, C.wall);      // left
+box(WX0, WX1, CB, CB + WH - 1, WZ0, WZ0 + 1, C.wall);      // back
+box(WX0, WX1, CB, CB + WH - 1, WZ1 - 1, WZ1, C.wall);      // front
+box(WX1 - 1, WX1, CB, CB + WH - 1, WZ0, -3, C.wall);       // right (south of gate)
+box(WX1 - 1, WX1, CB, CB + WH - 1,  3, WZ1, C.wall);       // right (north of gate)
+box(WX1 - 1, WX1, CB + 5, CB + WH - 1, -2, 2, C.wall);     // above gate
+
+// --- crenellations ---
+for (let z = WZ0; z <= WZ1; z++) {
+  if ((z - WZ0) % 2 === 0) {
+    add(WX0, CB + WH, z, C.wallDark);
+    add(WX0 + 1, CB + WH, z, C.wallDark);
+    if (z < -3 || z > 3) {
+      add(WX1, CB + WH, z, C.wallDark);
+      add(WX1 - 1, CB + WH, z, C.wallDark);
+    }
+  }
+}
+for (let x = WX0; x <= WX1; x++) {
+  if ((x - WX0) % 2 === 0) {
+    add(x, CB + WH, WZ0, C.wallDark);
+    add(x, CB + WH, WZ0 + 1, C.wallDark);
+    add(x, CB + WH, WZ1, C.wallDark);
+    add(x, CB + WH, WZ1 - 1, C.wallDark);
+  }
+}
+
+// --- round tower helper ---
+function roundTower(cx, cz, r, h, yBase, color, roofColor) {
+  for (let x = cx - r; x <= cx + r; x++) {
+    for (let z = cz - r; z <= cz + r; z++) {
+      if (Math.hypot(x - cx, z - cz) <= r + 0.25) {
+        for (let y = yBase; y < yBase + h; y++) add(x, y, z, color);
+      }
+    }
+  }
+  for (let i = 0; i <= r + 1; i++) {
+    const rr = r - i + 1;
+    if (rr < 0) break;
+    for (let x = cx - rr; x <= cx + rr; x++) {
+      for (let z = cz - rr; z <= cz + rr; z++) {
+        if (Math.hypot(x - cx, z - cz) <= rr + 0.3) {
+          add(x, yBase + h + i, z, roofColor);
+        }
+      }
+    }
+  }
+}
+
+// corner towers
+roundTower(WX0, WZ0, 3, 13, CB, C.tower, C.roof);
+roundTower(WX1, WZ0, 3, 13, CB, C.tower, C.roof);
+roundTower(WX0, WZ1, 3, 13, CB, C.tower, C.roof);
+roundTower(WX1, WZ1, 3, 13, CB, C.tower, C.roof);
+
+// gatehouse towers
+roundTower(WX1 - 1, -4, 2, 11, CB, C.tower, C.roofDark);
+roundTower(WX1 - 1,  4, 2, 11, CB, C.tower, C.roofDark);
+
+// --- great keep ---
+const KX0 = -42, KX1 = -34, KZ0 = -6, KZ1 = 6;
+box(KX0, KX1, CB, CB + 15, KZ0, KZ1, C.wall);
+
+// keep battlements
+for (let x = KX0; x <= KX1; x++) {
+  if ((x - KX0) % 2 === 0) {
+    add(x, CB + 16, KZ0, C.wallDark);
+    add(x, CB + 16, KZ1, C.wallDark);
+  }
+}
+for (let z = KZ0; z <= KZ1; z++) {
+  if ((z - KZ0) % 2 === 0) {
+    add(KX0, CB + 16, z, C.wallDark);
+    add(KX1, CB + 16, z, C.wallDark);
+  }
+}
+
+// keep roof pyramid
+for (let i = 0; i <= 4; i++) {
+  const x0 = KX0 + 1 + i, x1 = KX1 - 1 - i;
+  const z0 = KZ0 + 1 + i, z1 = KZ1 - 1 - i;
+  if (x0 > x1 || z0 > z1) break;
+  box(x0, x1, CB + 17 + i, CB + 17 + i, z0, z1, C.roof);
+}
+
+// keep windows
+for (let y = CB + 3; y <= CB + 12; y += 4) {
+  for (let x = KX0 + 2; x <= KX1 - 2; x += 3) {
+    add(x, y, KZ0, C.window);
+    add(x, y, KZ1, C.window);
+  }
+  for (let z = KZ0 + 2; z <= KZ1 - 2; z += 3) {
+    add(KX0, y, z, C.window);
+    add(KX1, y, z, C.window);
+  }
+}
+// keep door
+box(-38, -37, CB, CB + 3, KZ1, KZ1, C.woodDark);
+
+// --- courtyard sheds ---
+box(-45, -43, CB, CB + 3, -7, -5, C.wood);
+box(-46, -42, CB + 4, CB + 4, -8, -4, C.roofDark);
+
+box(-32, -30, CB, CB + 3, 5, 7, C.wood);
+box(-33, -29, CB + 4, CB + 4, 4, 8, C.roofDark);
+
+/* ============================================================
+   VILLAGE
+   ============================================================ */
+function buildHouse(x, z, w, d, wallH, wallColor, roofColor) {
+  const y0 = 4;
+
+  // walls (hollow)
+  for (let i = 0; i < w; i++) {
+    for (let j = 0; j < d; j++) {
+      const edge = (i === 0 || i === w - 1 || j === 0 || j === d - 1);
+      if (edge) {
+        for (let y = y0; y < y0 + wallH; y++) add(x + i, y, z + j, wallColor);
+      }
+    }
+  }
+
+  // door (front, +z side)
+  const doorX = x + Math.floor(w / 2);
+  add(doorX, y0, z + d - 1, C.woodDark);
+
+  // windows
+  for (let i = 2; i < w - 2; i++) {
+    add(x + i, y0 + 1, z, C.window);
+    add(x + i, y0 + 1, z + d - 1, C.window);
+  }
+  for (let j = 2; j < d - 2; j++) {
+    add(x, y0 + 1, z + j, C.window);
+    add(x + w - 1, y0 + 1, z + j, C.window);
+  }
+
+  // pyramid roof with overhang
+  for (let i = 0; i < Math.max(w, d); i++) {
+    const x0 = x - 1 + i, x1 = x + w - i;
+    const z0 = z - 1 + i, z1 = z + d - i;
+    if (x0 > x1 || z0 > z1) break;
+    box(x0, x1, y0 + wallH + i, y0 + wallH + i, z0, z1, roofColor);
+  }
+}
+
+// reserve well spot
+const houseSpots = [{ x: 37, z: -2, w: 5, d: 5 }];
+
+for (let attempt = 0; attempt < 400 && houseSpots.length < 15; attempt++) {
+  const w = 5 + Math.floor(rnd() * 3);
+  const d = 5 + Math.floor(rnd() * 3);
+  const x = 26 + Math.floor(rnd() * 26);
+  const z = -13 + Math.floor(rnd() * 26);
+
+  if (x + w > 53 || z + d > 13) continue;
+
+  let ok = true;
+  for (const h of houseSpots) {
+    if (x < h.x + h.w + 1 && x + w + 1 > h.x &&
+        z < h.z + h.d + 1 && z + d + 1 > h.z) {
+      ok = false; break;
+    }
+  }
+  if (!ok) continue;
+  houseSpots.push({ x, z, w, d });
+}
+
+// build houses (skip first = well spot)
+for (let i = 1; i < houseSpots.length; i++) {
+  const h = houseSpots[i];
+  const wallH = 3 + Math.floor(rnd() * 2);
+  const roofColor = rnd() < 0.5 ? C.roof : C.roofDark;
+  const wallColor = rnd() < 0.25 ? C.stone : C.wood;
+  buildHouse(h.x, h.z, h.w, h.d, wallH, wallColor, roofColor);
+}
+
+// village well
+(function buildWell(cx, cz) {
+  for (let x = cx - 1; x <= cx + 1; x++) {
+    for (let z = cz - 1; z <= cz + 1; z++) {
+      if (x === cx - 1 || x === cx + 1 || z === cz - 1 || z === cz + 1) {
+        add(x, 4, z, C.stone);
+      }
+    }
+  }
+  add(cx - 1, 5, cz - 1, C.wood);
+  add(cx + 1, 5, cz - 1, C.wood);
+  add(cx - 1, 5, cz + 1, C.wood);
+  add(cx + 1, 5, cz + 1, C.wood);
+  box(cx - 1, cx + 1, 7, 7, cz - 1, cz + 1, C.roof);
+})(37, -2);
+
+/* ============================================================
+   TREES
+   ============================================================ */
+function buildTree(x, z) {
+  const H = getH(x, z);
+  if (H < 1) return;
+
+  const trunkH = 2 + Math.floor(rnd() * 3);
+  for (let y = 1; y <= trunkH; y++) add(x, H + y, z, C.trunk);
+
+  const topY = H + trunkH + 1;
+  const r = 2 + Math.floor(rnd() * 2);
+
+  for (let dx = -r; dx <= r; dx++) {
+    for (let dz = -r; dz <= r; dz++) {
+      for (let dy = -1; dy <= r; dy++) {
+        const dist = Math.sqrt(dx * dx + dy * dy * 1.3 + dz * dz);
+        if (dist <= r + 0.4 + rnd() * 0.55) {
+          const c = rnd() < 0.34 ? C.leaves1 : (rnd() < 0.5 ? C.leaves2 : C.leaves3);
+          add(x + dx, topY + dy, z + dz, c);
+        }
+      }
+    }
+  }
+}
+
+const treeSpots = [];
+for (let attempt = 0; attempt < 1200 && treeSpots.length < 95; attempt++) {
+  const x = Math.floor(rnd() * N - HALF);
+  const z = Math.floor(rnd() * N - HALF);
+
+  if (getH(x, z) < 1) continue;
+  if (inCastleArea(x, z)) continue;
+  if (Math.abs(z) <= 4 && Math.abs(x) <= 16) continue;
+
+  let ok = true;
+  for (const h of houseSpots) {
+    if (x >= h.x - 3 && x <= h.x + h.w + 2 &&
+        z >= h.z - 3 && z <= h.z + h.d + 2) { ok = false; break; }
+  }
+  if (!ok) continue;
+
+  for (const t of treeSpots) {
+    if (Math.hypot(t.x - x, t.z - z) < 5) { ok = false; break; }
+  }
+  if (!ok) continue;
+
+  treeSpots.push({ x, z });
+  buildTree(x, z);
+}
+
+/* ============================================================
+   BRIDGE
+   ============================================================ */
+const BX0 = -14, BX1 = 14, BZ0 = -2, BZ1 = 2, DECK_Y = 2;
+
+for (let x = BX0; x <= BX1; x++) {
+  const t = Math.abs(x) / BX1;
+  const archY = Math.round(-2 + 3 * (1 - t * t));
+  for (let z = BZ0; z <= BZ1; z++) {
+    add(x, DECK_Y, z, C.stone);
+    for (let y = archY + 1; y < DECK_Y; y++) add(x, y, z, C.stoneDark);
+  }
+}
+// railings
+for (let x = BX0; x <= BX1; x++) {
+  add(x, DECK_Y + 1, BZ0, C.stoneDark);
+  add(x, DECK_Y + 1, BZ1, C.stoneDark);
+}
+// railing posts
+for (let x = BX0; x <= BX1; x += 4) {
+  add(x, DECK_Y + 2, BZ0, C.stoneDark);
+  add(x, DECK_Y + 2, BZ1, C.stoneDark);
+}
+
+/* ============================================================
+   PATHS
+   ============================================================ */
+for (let x = -24; x <= -14; x++) {
+  for (let z = -1; z <= 1; z++) {
+    const H = getH(x, z);
+    if (H > -1) add(x, H, z, C.path);
+  }
+}
+for (let x = 14; x <= 24; x++) {
+  for (let z = -1; z <= 1; z++) {
+    const H = getH(x, z);
+    if (H > -1) add(x, H, z, C.path);
+  }
+}
+
+/* ============================================================
+   WATER SURFACE GEOMETRY
+   ============================================================ */
+const wPos = [];
+const wIdx = [];
+const wMap = new Map();
+function wv(x, y, z) {
+  const k = x + '|' + y + '|' + z;
+  let idx = wMap.get(k);
+  if (idx === undefined) {
+    idx = wPos.length / 3;
+    wMap.set(k, idx);
+    wPos.push(x, y, z);
+  }
+  return idx;
+}
+const WATER_Y = 0;
+
+for (let i = 0; i < N; i++) {
+  const x = i - HALF;
+  for (let j = 0; j < N; j++) {
+    const z = j - HALF;
+    if (heights[i * N + j] <= -2) {
+      const a = wv(x,     WATER_Y, z);
+      const b = wv(x + 1, WATER_Y, z);
+      const c = wv(x + 1, WATER_Y, z + 1);
+      const d = wv(x,     WATER_Y, z + 1);
+      wIdx.push(a, c, b, a, d, c);
+    }
+  }
+}
+
+/* ============================================================
+   THREE.JS SCENE
+   ============================================================ */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8ec5e8);
+scene.fog = new THREE.Fog(0x8ec5e8, 150, 320);
+
+const camera = new THREE.PerspectiveCamera(
+  50, window.innerWidth / window.innerHeight, 0.5, 1200
+);
+camera.position.set(78, 62, 78);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(-6, 3, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 18;
+controls.maxDistance = 320;
+
+/* ---------- lighting ---------- */
+const hemi = new THREE.HemisphereLight(0xbcd8ff, 0x5a6b3a, 0.85);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff3d8, 2.0);
+sun.position.set(62, 92, 52);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left   = -88;
+sun.shadow.camera.right  =  88;
+sun.shadow.camera.top    =  88;
+sun.shadow.camera.bottom = -88;
+sun.shadow.camera.near   = 10;
+sun.shadow.camera.far    = 300;
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.03;
+scene.add(sun);
+
+const fill = new THREE.DirectionalLight(0x9fc4ff, 0.45);
+fill.position.set(-60, 40, -55);
+scene.add(fill);
+
+/* ---------- voxel instanced mesh ---------- */
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+const voxelMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const inst = new THREE.InstancedMesh(boxGeo, voxelMat, voxels.length);
+inst.castShadow = true;
+inst.receiveShadow = true;
+
+const m4 = new THREE.Matrix4();
+const tmpColor = new THREE.Color();
+
+for (let i = 0; i < voxels.length; i++) {
+  const v = voxels[i];
+  m4.makeTranslation(v[0] + 0.5, v[1] + 0.5, v[2] + 0.5);
+  inst.setMatrixAt(i, m4);
+
+  tmpColor.setHex(v[3]);
+  const f = 0.92 + rnd() * 0.16;
+  tmpColor.multiplyScalar(f);
+  inst.setColorAt(i, tmpColor);
+}
+inst.instanceMatrix.needsUpdate = true;
+if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+inst.computeBoundingSphere();
+scene.add(inst);
+
+/* ---------- animated water ---------- */
+const waterGeo = new THREE.BufferGeometry();
+waterGeo.setAttribute('position', new THREE.Float32BufferAttribute(wPos, 3));
+waterGeo.setIndex(wIdx);
+
+const waterMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uColA: { value: new THREE.Color(0x2b6295) },
+    uColB: { value: new THREE.Color(0x74bce4) },
+  },
+  vertexShader: `
+    uniform float uTime;
+    varying vec3 vW;
+    void main() {
+      vec3 p = position;
+      float w = sin(p.x * 0.55 + uTime * 1.7) * 0.06
+              + cos(p.z * 0.45 + uTime * 1.3) * 0.06;
+      p.y += w;
+      vec4 wp = modelMatrix * vec4(p, 1.0);
+      vW = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uColA;
+    uniform vec3 uColB;
+    varying vec3 vW;
+    void main() {
+      float f1 = sin(vW.x * 0.80 + uTime * 1.9) * 0.5 + 0.5;
+      float f2 = cos(vW.z * 0.65 - uTime * 1.4) * 0.5 + 0.5;
+      float m  = f1 * 0.55 + f2 * 0.45;
+      vec3 col = mix(uColA, uColB, m);
+      float sp = pow(max(0.0, sin(vW.x * 2.7 + vW.z * 1.9 + uTime * 2.6)), 24.0);
+      col += vec3(sp) * 0.8;
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+  side: THREE.DoubleSide,
+});
+
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.castShadow = false;
+water.receiveShadow = false;
+scene.add(water);
+
+/* ============================================================
+   LOOP
+   ============================================================ */
+const clock = new THREE.Clock();
+
+function animate() {
+  const t = clock.getElapsedTime();
+  waterMat.uniforms.uTime.value = t;
+  controls.update();
+  renderer.render(scene, camera);
+}
+renderer.setAnimationLoop(animate);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

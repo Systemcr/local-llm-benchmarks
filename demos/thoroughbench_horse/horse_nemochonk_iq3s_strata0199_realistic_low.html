@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive 3D Horse</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #b8d2e5;
+      font-family: system-ui, sans-serif;
+    }
+
+    canvas { display: block; }
+
+    #panel {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 10;
+      max-width: 280px;
+      padding: 16px;
+      color: #fff;
+      background: rgba(20, 24, 28, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+
+    p {
+      margin: 0 0 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #dce5eb;
+    }
+
+    button {
+      padding: 8px 12px;
+      margin: 4px 4px 4px 0;
+      color: #fff;
+      background: #476b52;
+      border: 0;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    button:hover { background: #587f61; }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    #speedValue {
+      float: right;
+      color: #dce5eb;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="panel">
+    <h1>Interactive Horse</h1>
+    <p>Drag to orbit · Scroll to zoom · Right-drag to pan</p>
+
+    <button id="toggle">Pause walk</button>
+    <button id="reset">Reset view</button>
+
+    <label>
+      Speed <span id="speedValue">1.0×</span>
+      <input id="speed" type="range" min="0.2" max="2" step="0.1" value="1" />
+    </label>
+
+    <label>
+      <input id="autoRotate" type="checkbox" /> Auto-orbit
+    </label>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    // Renderer
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    document.body.appendChild(renderer.domElement);
+
+    // Scene and camera
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xb8d2e5);
+    scene.fog = new THREE.Fog(0xb8d2e5, 12, 30);
+
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 3;
+    controls.maxDistance = 15;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.autoRotateSpeed = 0.8;
+
+    function resetView() {
+      camera.position.set(5, 3.2, 6);
+      controls.target.set(0, 1.6, 0);
+      controls.update();
+    }
+    resetView();
+
+    // Lighting
+    scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x4b4032, 2.0));
+
+    const sun = new THREE.DirectionalLight(0xfff2df, 3.0);
+    sun.position.set(4, 8, 5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -6;
+    sun.shadow.camera.right = 6;
+    sun.shadow.camera.top = 6;
+    sun.shadow.camera.bottom = -6;
+    sun.shadow.camera.near = 0.5;
+    sun.shadow.camera.far = 25;
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.02;
+    scene.add(sun);
+
+    // Ground
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 40),
+      new THREE.MeshStandardMaterial({
+        color: 0x71806a,
+        roughness: 1
+      })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.01;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Materials
+    const coatMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0x7a4a2c,
+      roughness: 0.72,
+      clearcoat: 0.1,
+      clearcoatRoughness: 0.85
+    });
+
+    const muzzleMaterial = new THREE.MeshStandardMaterial({
+      color: 0x65402b,
+      roughness: 0.8
+    });
+
+    const maneMaterial = new THREE.MeshStandardMaterial({
+      color: 0x24170f,
+      roughness: 0.9
+    });
+
+    const hoofMaterial = new THREE.MeshStandardMaterial({
+      color: 0x2b2925,
+      roughness: 0.65
+    });
+
+    const eyeMaterial = new THREE.MeshStandardMaterial({
+      color: 0x090807,
+      roughness: 0.15,
+      metalness: 0.1
+    });
+
+    const highlightMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffffff
+    });
+
+    // Reusable geometry and modeling helpers
+    const unitSphere = new THREE.SphereGeometry(1, 32, 24);
+
+    function ellipsoid(parent, material, position, scale) {
+      const mesh = new THREE.Mesh(unitSphere, material);
+      mesh.position.set(...position);
+      mesh.scale.set(...scale);
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function segmentBetween(parent, a, b, radius, material) {
+      const start = new THREE.Vector3(...a);
+      const end = new THREE.Vector3(...b);
+      const direction = end.clone().sub(start);
+      const length = direction.length();
+
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, length, 20),
+        material
+      );
+
+      mesh.position.copy(start).add(end).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        direction.normalize()
+      );
+
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function hairTube(parent, points, radius, material) {
+      const curve = new THREE.CatmullRomCurve3(
+        points.map(point => new THREE.Vector3(...point))
+      );
+
+      const mesh = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 40, radius, 10, false),
+        material
+      );
+
+      parent.add(mesh);
+      return mesh;
+    }
+
+    // Horse
+    const horse = new THREE.Group();
+    scene.add(horse);
+
+    // Torso, chest, and hindquarters
+    ellipsoid(horse, coatMaterial, [0, 1.75, 0], [0.67, 0.78, 1.3]);
+    ellipsoid(horse, coatMaterial, [0, 1.82, 0.9], [0.62, 0.75, 0.65]);
+    ellipsoid(horse, coatMaterial, [0, 1.75, -0.85], [0.68, 0.8, 0.72]);
+
+    // Neck
+    segmentBetween(
+      horse,
+      [0, 1.95, 0.78],
+      [0, 2.68, 1.38],
+      0.36,
+      coatMaterial
+    );
+
+    ellipsoid(horse, coatMaterial, [0, 2.05, 0.82], [0.45, 0.55, 0.5]);
+
+    // Head and muzzle
+    ellipsoid(horse, coatMaterial, [0, 2.75, 1.55], [0.32, 0.38, 0.52]);
+    ellipsoid(horse, muzzleMaterial, [0, 2.55, 1.95], [0.26, 0.24, 0.38]);
+
+    // Eyes and nostrils
+    for (const side of [-1, 1]) {
+      ellipsoid(
+        horse,
+        eyeMaterial,
+        [side * 0.30, 2.86, 1.72],
+        [0.055, 0.075, 0.075]
+      );
+
+      ellipsoid(
+        horse,
+        highlightMaterial,
+        [side * 0.348, 2.885, 1.745],
+        [0.014, 0.018, 0.018]
+      );
+
+      ellipsoid(
+        horse,
+        eyeMaterial,
+        [side * 0.14, 2.59, 2.29],
+        [0.045, 0.035, 0.02]
+      );
+    }
+
+    // Ears
+    const earGeometry = new THREE.ConeGeometry(0.12, 0.4, 20);
+
+    for (const x of [-0.18, 0.18]) {
+      const ear = new THREE.Mesh(earGeometry, coatMaterial);
+      ear.position.set(x, 3.13, 1.38);
+      ear.rotation.z = x < 0 ? 0.12 : -0.12;
+      ear.rotation.x = -0.12;
+      horse.add(ear);
+    }
+
+    // Mane
+    const mane = hairTube(
+      horse,
+      [
+        [0, 2.28, 0.72],
+        [0, 2.58, 0.88],
+        [0, 2.91, 1.12],
+        [0, 3.08, 1.32]
+      ],
+      0.09,
+      maneMaterial
+    );
+    mane.scale.x = 0.65;
+
+    // Tail, including finer hair strands
+    const tail = new THREE.Group();
+    tail.position.set(0, 1.95, -1.42);
+    horse.add(tail);
+
+    hairTube(
+      tail,
+      [
+        [0, 0, 0],
+        [0, -0.25, -0.3],
+        [0, -0.75, -0.5],
+        [0, -1.3, -0.45],
+        [0, -1.6, -0.25]
+      ],
+      0.11,
+      maneMaterial
+    );
+
+    for (let i = -2; i <= 2; i++) {
+      hairTube(
+        tail,
+        [
+          [i * 0.035, 0, 0],
+          [i * 0.045, -0.25, -0.32],
+          [i * 0.055, -0.75, -0.52],
+          [i * 0.06, -1.3, -0.46],
+          [i * 0.055, -1.58, -0.24]
+        ],
+        0.025,
+        maneMaterial
+      );
+    }
+
+    // Articulated legs
+    const legs = [];
+
+    function createLeg(x, z, phaseOffset) {
+      const hip = new THREE.Group();
+      hip.position.set(x, 1.44, z);
+      horse.add(hip);
+
+      // Upper leg: total capsule length = 0.44 + 2 × 0.13 = 0.70
+      const upper = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.13, 0.44, 6, 16),
+        coatMaterial
+      );
+      upper.position.y = -0.35;
+      hip.add(upper);
+
+      const knee = new THREE.Group();
+      knee.position.y = -0.70;
+      hip.add(knee);
+
+      // Lower leg
+      const lower = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.08, 0.43, 6, 16),
+        coatMaterial
+      );
+      lower.position.y = -0.295;
+      knee.add(lower);
+
+      const fetlock = new THREE.Group();
+      fetlock.position.y = -0.56;
+      knee.add(fetlock);
+
+      const hoof = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.14, 0.18, 20),
+        hoofMaterial
+      );
+      hoof.position.set(0, -0.09, 0.035);
+      hoof.scale.z = 1.25;
+      fetlock.add(hoof);
+
+      legs.push({ hip, knee, phaseOffset });
+    }
+
+    // Diagonal pairs move together during the walk cycle.
+    createLeg(-0.43, 0.88, 0);
+    createLeg(0.43, 0.88, Math.PI);
+    createLeg(-0.43, -0.88, Math.PI);
+    createLeg(0.43, -0.88, 0);
+
+    horse.traverse(object => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+
+    // Interface
+    const toggleButton = document.getElementById("toggle");
+    const resetButton = document.getElementById("reset");
+    const speedInput = document.getElementById("speed");
+    const speedValue = document.getElementById("speedValue");
+    const autoRotateInput = document.getElementById("autoRotate");
+
+    let walking = true;
+    let speed = 1;
+    let phase = 0;
+    let elapsed = 0;
+
+    toggleButton.addEventListener("click", () => {
+      walking = !walking;
+      toggleButton.textContent = walking ? "Pause walk" : "Start walk";
+    });
+
+    resetButton.addEventListener("click", resetView);
+
+    speedInput.addEventListener("input", event => {
+      speed = Number(event.target.value);
+      speedValue.textContent = `${speed.toFixed(1)}×`;
+    });
+
+    autoRotateInput.addEventListener("change", event => {
+      controls.autoRotate = event.target.checked;
+    });
+
+    // Animation
+    const clock = new THREE.Clock();
+
+    function animate() {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      elapsed += dt;
+
+      if (walking) {
+        phase += dt * speed * 4;
+      }
+
+      for (const leg of legs) {
+        const p = phase + leg.phaseOffset;
+
+        const hipTarget = walking ? Math.sin(p) * 0.32 : 0;
+        const kneeTarget = walking
+          ? Math.max(0, Math.cos(p)) * 0.45
+          : 0;
+
+        leg.hip.rotation.x = THREE.MathUtils.damp(
+          leg.hip.rotation.x,
+          hipTarget,
+          14,
+          dt
+        );
+
+        leg.knee.rotation.x = THREE.MathUtils.damp(
+          leg.knee.rotation.x,
+          kneeTarget,
+          10,
+          dt
+        );
+      }
+
+      tail.rotation.z = Math.sin(elapsed * 1.3) * 0.1;
+      tail.rotation.x = Math.sin(elapsed * 0.8) * 0.035;
+
+      const bobTarget = walking
+        ? (0.5 + 0.5 * Math.sin(phase * 2)) * 0.018
+        : 0;
+
+      horse.position.y = THREE.MathUtils.damp(
+        horse.position.y,
+        bobTarget,
+        8,
+        dt
+      );
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    renderer.setAnimationLoop(animate);
+
+    // Resize handling
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
