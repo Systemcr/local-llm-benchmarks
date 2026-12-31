@@ -10,7 +10,7 @@ import {
   renderEffortTaxChart,
   renderLlamaBenchCharts,
   renderArenaCharts
-} from "./charts.js?v=20261230-am1";
+} from "./charts.js?v=20261231-an1";
 
 let DATA = null;
 
@@ -41,6 +41,7 @@ const state = {
 
 // Curated champion configurations (1 clean representative per hardware/runtime/model family, reasoning=low, ANT/GOOGL/NVDA)
 const CHAMPION_KEYS = [
+  { batch: "AN", model: "NemoChonk-Nano-95B-A7B Ultra", shortLabel: "[5090] NemoChonk-95B · Strata 0.1.100 Ultra (AN)", note: "RTX 5090 32GB · Strata 0.1.100 cuda13 + DMTP5 Ultra MXFP4 (256K q8_0 KV, 13.98m avg, 156.2 t/s decode, 11,776 t/s prefill, 0 claims, 8/12 valid 3D)" },
   { batch: "AM", model: "NemoChonk-Nano-95B-A7B GSQ-RCO IQ3_S", shortLabel: "[3090] NemoChonk-95B · Strata 0.1.99 IQ3_S (AM)", note: "Strata 0.1.99 + DMTP5 GSQ-RCO IQ3_S (192K ctx, 13.02m avg, 112.7 t/s decode, 4,798 t/s prefill, 1 retry, 0 claims, 10/12 valid 3D)" },
   { batch: "AL", model: "Qwen4-35B-A3B", shortLabel: "[3090] Qwen4 Strata UD3.5 Q4_K_XL (AL)", note: "Strata 0.1.94 + MTP UD3.5 Q4_K_XL (192K ctx, 15.39m avg, 198.6 t/s decode, 9,122 t/s prefill, 3 retries, 0 empty, 12/12 valid 3D)" },
   { batch: "AK", model: "Qwen4-35B-A3B", shortLabel: "[3090] Qwen4 Strata UD3.5 Q6_K_XL (AK)", note: "Strata 0.1.94 + MTP UD3.5 Q6_K_XL (192K ctx, 18.96m avg, 157.5 t/s decode, 6,228 t/s prefill, 4 retries, 0 claims)" },

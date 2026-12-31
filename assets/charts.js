@@ -22,6 +22,7 @@ export const COLORS = {
 export function seriesColor(item) {
   const rt = (item.runtime || "").toLowerCase();
   const fam = (item.family || "").toLowerCase();
+  if (item.hw === "RTX 5090" && (rt.includes("nemochonk") || fam === "nemochonk" || (item.model || "").toLowerCase().includes("nemochonk"))) return "#a855f7";
   if (rt.includes("iq3_s") && (rt.includes("nemochonk") || fam === "nemochonk")) return "#f59e0b";
   if (rt.includes("nemochonk ultra") || (item.model || "").toLowerCase().includes("ultra")) return "#ef4444";
   if (rt.includes("nemochonk") || fam === "nemochonk") return "#fb923c";
@@ -81,13 +82,15 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-IQ4_XS)": { color: "#a3e635", data: [] },
     "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_M)": { color: "#22d3ee", data: [] },
     "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_L)": { color: "#818cf8", data: [] },
-    "RTX 3090 · NemoChonk-95B Strata": { color: "#fb923c", data: [] }
+    "RTX 3090 · NemoChonk-95B Strata": { color: "#fb923c", data: [] },
+    "RTX 5090 · NemoChonk-95B Ultra (Strata)": { color: "#a855f7", data: [] }
   };
 
   for (const c of champions) {
     const rt = (c.runtime || "").toLowerCase();
     let bucket = "RTX 5090 · Qwen4 / Qwen3.8";
-    if (rt.includes("nemochonk") || (c.family || "").toLowerCase() === "nemochonk") bucket = "RTX 3090 · NemoChonk-95B Strata";
+    if ((rt.includes("nemochonk") || (c.family || "").toLowerCase() === "nemochonk") && c.hw === "RTX 5090") bucket = "RTX 5090 · NemoChonk-95B Ultra (Strata)";
+    else if (rt.includes("nemochonk") || (c.family || "").toLowerCase() === "nemochonk") bucket = "RTX 3090 · NemoChonk-95B Strata";
     else if (rt.includes("forge")) bucket = "RTX 3090 · Muse (glimmer-forge)";
     else if (rt.includes("ud-q5_k_l")) bucket = "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_L)";
     else if (rt.includes("ud-q5_k_m")) bucket = "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_M)";

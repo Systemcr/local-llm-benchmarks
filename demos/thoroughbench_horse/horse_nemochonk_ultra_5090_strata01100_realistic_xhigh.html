@@ -1,0 +1,838 @@
+Here's a complete, realistic interactive 3D horse built with Three.js. It's a single HTML file you can run directly in a browser—orbit, zoom, and switch between four animated gaits.
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive 3D Horse — Three.js</title>
+  <style>
+    :root {
+      --panel-bg: rgba(18, 20, 24, 0.72);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --accent: #d9a05b;
+      --accent-strong: #f0b970;
+      --text: #e9e4da;
+      --text-dim: #9b958b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0c0e;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text);
+    }
+    #app { position: fixed; inset: 0; }
+    canvas { display: block; }
+
+    /* UI */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .panel {
+      position: absolute;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+      pointer-events: auto;
+    }
+
+    .title-panel {
+      top: 24px;
+      left: 24px;
+      padding: 18px 22px;
+      max-width: 340px;
+    }
+    .title-panel h1 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text);
+    }
+    .title-panel p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-dim);
+    }
+
+    .controls-panel {
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 16px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: calc(100vw - 48px);
+    }
+
+    .gait-btn {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.04);
+      color: var(--text-dim);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .gait-btn:hover {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border-color: rgba(255,255,255,0.18);
+    }
+    .gait-btn.active {
+      background: linear-gradient(135deg, rgba(217,160,91,0.25), rgba(240,185,112,0.12));
+      border-color: rgba(217,160,91,0.55);
+      color: var(--accent-strong);
+      box-shadow: 0 0 20px rgba(217,160,91,0.15);
+    }
+
+    .divider {
+      width: 1px;
+      height: 26px;
+      background: rgba(255,255,255,0.12);
+      margin: 0 4px;
+    }
+
+    .color-swatches {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.15);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .swatch:hover { transform: scale(1.15); }
+    .swatch.active {
+      border-color: var(--accent-strong);
+      box-shadow: 0 0 0 3px rgba(217,160,91,0.25);
+    }
+
+    .hint-panel {
+      bottom: 24px;
+      right: 24px;
+      padding: 12px 16px;
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.6;
+      pointer-events: none;
+    }
+    .hint-panel kbd {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 10px;
+      font-family: inherit;
+      color: var(--text);
+    }
+
+    @media (max-width: 720px) {
+      .title-panel { top: 12px; left: 12px; padding: 12px 16px; max-width: 260px; }
+      .title-panel h1 { font-size: 14px; }
+      .title-panel p { font-size: 11px; }
+      .controls-panel { bottom: 12px; padding: 10px; gap: 6px; }
+      .gait-btn { padding: 7px 11px; font-size: 11px; }
+      .swatch { width: 22px; height: 22px; }
+      .hint-panel { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div class="ui-layer">
+    <div class="panel title-panel">
+      <h1>Thoroughbred · Interactive Model</h1>
+      <p>Drag to orbit · Scroll to zoom · Switch gaits · Change coat colour</p>
+    </div>
+
+    <div class="panel controls-panel">
+      <button class="gait-btn active" data-gait="idle">Idle</button>
+      <button class="gait-btn" data-gait="walk">Walk</button>
+      <button class="gait-btn" data-gait="trot">Trot</button>
+      <button class="gait-btn" data-gait="gallop">Gallop</button>
+      <div class="divider"></div>
+      <div class="color-swatches" id="swatches"></div>
+    </div>
+
+    <div class="panel hint-panel">
+      <kbd>Space</kbd> cycle gait &nbsp;·&nbsp; <kbd>R</kbd> reset view
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // ============================================================
+    //  RENDERER / SCENE / CAMERA
+    // ============================================================
+    const app = document.getElementById('app');
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    app.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0e0f12);
+    scene.fog = new THREE.FogExp2(0x0e0f12, 0.028);
+
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    camera.position.set(3.1, 2.2, 4.2);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.15, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 2.2;
+    controls.maxDistance = 9;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.minPolarAngle = 0.15;
+    controls.autoRotate = false;
+
+    // ============================================================
+    //  ENVIRONMENT & LIGHTING
+    // ============================================================
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envRT.texture;
+
+    // Soft gradient sky dome
+    const skyGeo = new THREE.SphereGeometry(40, 32, 16);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        topColor: { value: new THREE.Color(0x1a1d24) },
+        bottomColor: { value: new THREE.Color(0x0a0b0d) },
+        offset: { value: 8 },
+        exponent: { value: 0.7 }
+      },
+      vertexShader: `
+        varying vec3 vWorldPosition;
+        void main() {
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPosition.xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 bottomColor;
+        uniform float offset;
+        uniform float exponent;
+        varying vec3 vWorldPosition;
+        void main() {
+          float h = normalize(vWorldPosition + offset).y;
+          gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0)), 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+    // Key light (sun)
+    const sun = new THREE.DirectionalLight(0xffe6c4, 3.2);
+    sun.position.set(4.5, 7.5, 3.5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 0.5;
+    sun.shadow.camera.far = 25;
+    sun.shadow.camera.left = -4;
+    sun.shadow.camera.right = 4;
+    sun.shadow.camera.top = 4;
+    sun.shadow.camera.bottom = -4;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.02;
+    scene.add(sun);
+
+    // Fill light
+    const fill = new THREE.DirectionalLight(0x8fb4ff, 0.7);
+    fill.position.set(-5, 3, -4);
+    scene.add(fill);
+
+    // Rim light
+    const rim = new THREE.DirectionalLight(0xffd8a8, 1.4);
+    rim.position.set(-2, 4, -6);
+    scene.add(rim);
+
+    // Ambient / hemisphere
+    const hemi = new THREE.HemisphereLight(0x8899bb, 0x221a12, 0.55);
+    scene.add(hemi);
+
+    // ============================================================
+    //  GROUND
+    // ============================================================
+    // Subtle circular platform with radial gradient
+    const groundGeo = new THREE.CircleGeometry(14, 96);
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0x14161a,
+      roughness: 0.92,
+      metalness: 0.02
+    });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Soft radial gradient overlay (adds a vignette on the floor)
+    const glowGeo = new THREE.CircleGeometry(4.5, 96);
+    const glowMat = new THREE.MeshBasicMaterial({
+      color: 0x2a2418,
+      transparent: true,
+      opacity: 0.35,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const glow = new THREE.Mesh(glowGeo, glowMat);
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.y = 0.002;
+    scene.add(glow);
+
+    // Contact shadow blob (helps ground the horse)
+    const shadowGeo = new THREE.CircleGeometry(1.3, 64);
+    const shadowMat = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false
+    });
+    const contactShadow = new THREE.Mesh(shadowGeo, shadowMat);
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.scale.set(1.4, 0.85, 1);
+    contactShadow.position.y = 0.004;
+    scene.add(contactShadow);
+
+    // ============================================================
+    //  PROCEDURAL TEXTURES
+    // ============================================================
+    function makeFurTexture() {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Base: near-white so material.color shows through
+      const img = ctx.createImageData(size, size);
+      for (let i = 0; i < size * size; i++) {
+        const v = 225 + Math.random() * 30;
+        img.data[i * 4 + 0] = v;
+        img.data[i * 4 + 1] = v * 0.98;
+        img.data[i * 4 + 2] = v * 0.94;
+        img.data[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+
+      // Fine directional hair strokes
+      ctx.globalAlpha = 0.08;
+      for (let i = 0; i < 9000; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const len = 2 + Math.random() * 10;
+        const angle = Math.PI * 0.5 + (Math.random() - 0.5) * 0.4;
+        ctx.strokeStyle = Math.random() > 0.5 ? '#ffffff' : '#b0a89a';
+        ctx.lineWidth = 0.6 + Math.random() * 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(
+          x + Math.cos(angle) * len,
+          y + Math.sin(angle) * len
+        );
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    function makeHairTexture() {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Transparent base
+      ctx.clearRect(0, 0, size, size);
+
+      // Vertical hair strands
+      for (let i = 0; i < 420; i++) {
+        const x = Math.random() * size;
+        const y0 = Math.random() * size * 0.3;
+        const y1 = y0 + size * (0.5 + Math.random() * 0.5);
+        const w = 1 + Math.random() * 2.5;
+        const alpha = 0.3 + Math.random() * 0.7;
+        const shade = 20 + Math.random() * 45;
+        ctx.strokeStyle = `rgba(${shade},${shade * 0.8},${shade * 0.6},${alpha})`;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(x, y0);
+        ctx.bezierCurveTo(
+          x + (Math.random() - 0.5) * 20, y0 + (y1 - y0) * 0.3,
+          x + (Math.random() - 0.5) * 20, y0 + (y1 - y0) * 0.6,
+          x + (Math.random() - 0.5) * 30, y1
+        );
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const furTexture = makeFurTexture();
+    const hairTexture = makeHairTexture();
+
+    // ============================================================
+    //  MATERIALS
+    // ============================================================
+    const coatColors = {
+      bay:     { body: 0x7a4a2a, dark: 0x2a1c12, mane: 0x241811, label: 'Bay' },
+      chestnut:{ body: 0x9c5a32, dark: 0x3a2414, mane: 0x3a2414, label: 'Chestnut' },
+      black:   { body: 0x1e1e22, dark: 0x0e0e10, mane: 0x0a0a0c, label: 'Black' },
+      grey:    { body: 0x8c8a86, dark: 0x4a4844, mane: 0x4a4844, label: 'Grey' },
+      palomino:{ body: 0xc9a06a, dark: 0x6a4a28, mane: 0xe8dcc0, label: 'Palomino' }
+    };
+
+    let currentCoat = 'bay';
+
+    const bodyMat = new THREE.MeshPhysicalMaterial({
+      color: coatColors[currentCoat].body,
+      roughness: 0.78,
+      metalness: 0.0,
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.6,
+      map: furTexture,
+      bumpMap: furTexture,
+      bumpScale: 0.012,
+      sheen: 0.35,
+      sheenRoughness: 0.8,
+      sheenColor: new THREE.Color(0xd9b48a)
+    });
+
+    const darkMat = new THREE.MeshStandardMaterial({
+      color: coatColors[currentCoat].dark,
+      roughness: 0.62,
+      metalness: 0.0,
+      map: furTexture,
+      bumpMap: furTexture,
+      bumpScale: 0.01
+    });
+
+    const maneMat = new THREE.MeshStandardMaterial({
+      color: coatColors[currentCoat].mane,
+      roughness: 0.58,
+      metalness: 0.0,
+      map: hairTexture,
+      alphaTest: 0.35,
+      transparent: false,
+      side: THREE.DoubleSide
+    });
+
+    const hairStrandMat = new THREE.MeshStandardMaterial({
+      color: coatColors[currentCoat].mane,
+      roughness: 0.6,
+      metalness: 0.0
+    });
+
+    const hoofMat = new THREE.MeshStandardMaterial({
+      color: 0x2e2a26,
+      roughness: 0.42,
+      metalness: 0.08
+    });
+
+    const eyeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x050505,
+      roughness: 0.08,
+      metalness: 0.1,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05
+    });
+
+    const eyeHighlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+    const muzzleMat = new THREE.MeshStandardMaterial({
+      color: 0x2a2018,
+      roughness: 0.5,
+      metalness: 0.0
+    });
+
+    const innerEarMat = new THREE.MeshStandardMaterial({
+      color: 0x3a2418,
+      roughness: 0.7
+    });
+
+    // ============================================================
+    //  GEOMETRY HELPERS
+    // ============================================================
+    function catmullRomScalar(p0, p1, p2, p3, t) {
+      const t2 = t * t;
+      const t3 = t2 * t;
+      return 0.5 * (
+        (2 * p1) +
+        (-p0 + p2) * t +
+        (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+        (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+      );
+    }
+
+    function sampleSections(sections, u) {
+      const n = sections.length;
+      const i = Math.min(Math.floor(u), n - 1);
+      const t = u - i;
+      const p0 = sections[Math.max(0, i - 1)];
+      const p1 = sections[i];
+      const p2 = sections[Math.min(n - 1, i + 1)];
+      const p3 = sections[Math.min(n - 1, i + 2)];
+
+      return {
+        x: catmullRomScalar(p0.x, p1.x, p2.x, p3.x, t),
+        y: catmullRomScalar(p0.y, p1.y, p2.y, p3.y, t),
+        ry: catmullRomScalar(p0.ry, p1.ry, p2.ry, p3.ry, t),
+        rz: catmullRomScalar(p0.rz, p1.rz, p2.rz, p3.rz, t)
+      };
+    }
+
+    /**
+     * Builds a smooth lofted body/head from cross-sections along X.
+     */
+    function buildLoftGeometry(sections, radialSegments = 40, lengthSegments = 72) {
+      const rings = [];
+
+      for (let i = 0; i <= lengthSegments; i++) {
+        const u = (i / lengthSegments) * (sections.length - 1);
+        const s = sampleSections(sections, u);
+        const ring = [];
+
+        for (let j = 0; j < radialSegments; j++) {
+          const theta = (j / radialSegments) * Math.PI * 2;
+          const cos = Math.cos(theta);
+          const sin = Math.sin(theta);
+
+          // Slightly flatter back, rounder belly
+          const vertical = s.ry * cos * (cos > 0 ? 0.94 : 1.03);
+
+          ring.push(new THREE.Vector3(
+            s.x,
+            s.y + vertical,
+            s.rz * sin
+          ));
+        }
+        rings.push(ring);
+      }
+
+      return buildTubeFromRings(rings, true, true);
+    }
+
+    /**
+     * Builds a tube mesh from an array of rings (each ring is an array of Vector3).
+     * Assumes rings are ordered along the tube axis and each ring has the same
+     * number of vertices. Winding is set for outward-facing normals when the
+     * ring parameterization is (up*cos, side*sin) with up × side = axis.
+     */
+    function buildTubeFromRings(rings, closeStart = false, closeEnd = false) {
+      const nRings = rings.length;
+      const m = rings[0].length;
+
+      const positions = [];
+      const uvs = [];
+
+      // Vertices
+      for (let i = 0; i < nRings; i++) {
+        const u = i / (nRings - 1);
+        for (let j = 0; j < m; j++) {
+          const p = rings[i][j];
+          positions.push(p.x, p.y, p.z);
+          uvs.push(u, j / m);
+        }
+      }
+
+      // Indices
+      const indices = [];
+      for (let i = 0; i < nRings - 1; i++) {
+        for (let j = 0; j < m; j++) {
+          const jNext = (j + 1) % m;
+          const a = i * m + j;
+          const b = (i + 1) * m + j;
+          const c = (i + 1) * m + jNext;
+          const d = i * m + jNext;
+
+          // Outward-facing winding
+          indices.push(a, d, b);
+          indices.push(b, d, c);
+        }
+      }
+
+      // Caps
+      let vertexOffset = positions.length / 3;
+
+      if (closeStart) {
+        const ring = rings[0];
+        const center = new THREE.Vector3();
+        ring.forEach(p => center.add(p));
+        center.divideScalar(m);
+
+        const centerIndex = vertexOffset;
+        positions.push(center.x, center.y, center.z);
+        uvs.push(0.5, 0.5);
+        vertexOffset++;
+
+        for (let j = 0; j < m; j++) {
+          const jNext = (j + 1) % m;
+          indices.push(centerIndex, jNext, j);
+        }
+      }
+
+      if (closeEnd) {
+        const ring = rings[nRings - 1];
+        const center = new THREE.Vector3();
+        ring.forEach(p => center.add(p));
+        center.divideScalar(m);
+
+        const centerIndex = vertexOffset;
+        positions.push(center.x, center.y, center.z);
+        uvs.push(0.5, 0.5);
+        vertexOffset++;
+
+        const base = (nRings - 1) * m;
+        for (let j = 0; j < m; j++) {
+          const jNext = (j + 1) % m;
+          indices.push(centerIndex, base + j, base + jNext);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      return geo;
+    }
+
+    /**
+     * Builds a tapered tube along a THREE.Curve using a stable frame.
+     */
+    function buildCurvedTube(curve, radiusFn, tubularSegments = 48, radialSegments = 16, closeEnd = true) {
+      const rings = [];
+      const upRef = new THREE.Vector3(0, 1, 0);
+
+      for (let i = 0; i <= tubularSegments; i++) {
+        const t = i / tubularSegments;
+        const P = curve.getPoint(t);
+        const T = curve.getTangent(t).normalize();
+
+        // side is constant for our planar curves
+        const S = new THREE.Vector3(0, 0, 1);
+        // up is perpendicular to both, in the plane of the curve
+        const U = new THREE.Vector3().crossVectors(S, T).normalize();
+
+        const { ry, rz } = radiusFn(t);
+        const ring = [];
+
+        for (let j = 0; j < radialSegments; j++) {
+          const theta = (j / radialSegments) * Math.PI * 2;
+          const pos = new THREE.Vector3()
+            .copy(P)
+            .addScaledVector(U, ry * Math.cos(theta))
+            .addScaledVector(S, rz * Math.sin(theta));
+          ring.push(pos);
+        }
+        rings.push(ring);
+      }
+
+      return buildTubeFromRings(rings, false, closeEnd);
+    }
+
+    // ============================================================
+    //  HORSE BUILD
+    // ============================================================
+    const horseGroup = new THREE.Group();
+    scene.add(horseGroup);
+
+    // The whole model is built at a larger scale, then scaled down.
+    // This keeps the anatomical proportions easy to reason about.
+    const MODEL_SCALE = 0.78;
+    horseGroup.scale.setScalar(MODEL_SCALE);
+
+    // ---------- BODY ----------
+    const bodySections = [
+      { x: -1.05, y: 1.25, ry: 0.05, rz: 0.05 },
+      { x: -0.95, y: 1.25, ry: 0.30, rz: 0.28 },
+      { x: -0.75, y: 1.22, ry: 0.48, rz: 0.43 },
+      { x: -0.40, y: 1.20, ry: 0.53, rz: 0.46 },
+      { x:  0.00, y: 1.18, ry: 0.52, rz: 0.45 },
+      { x:  0.40, y: 1.20, ry: 0.55, rz: 0.47 },
+      { x:  0.70, y: 1.25, ry: 0.53, rz: 0.43 },
+      { x:  0.90, y: 1.32, ry: 0.42, rz: 0.34 },
+      { x:  1.00, y: 1.40, ry: 0.28, rz: 0.24 }
+    ];
+
+    const bodyGeo = buildLoftGeometry(bodySections, 44, 80);
+    const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+    bodyMesh.castShadow = true;
+    bodyMesh.receiveShadow = true;
+    horseGroup.add(bodyMesh);
+
+    // ---------- NECK ----------
+    const neckCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.88, 1.36, 0),
+      new THREE.Vector3(1.04, 1.58, 0),
+      new THREE.Vector3(1.22, 1.82, 0),
+      new THREE.Vector3(1.38, 2.02, 0)
+    ]);
+
+    const neckRadius = (t) => {
+      // base -> top
+      const ry = 0.30 - 0.14 * t + 0.04 * Math.sin(t * Math.PI);
+      const rz = 0.24 - 0.12 * t;
+      return { ry, rz };
+    };
+
+    const neckGeo = buildCurvedTube(neckCurve, neckRadius, 56, 28, true);
+    const neckMesh = new THREE.Mesh(neckGeo, bodyMat);
+    neckMesh.castShadow = true;
+    neckMesh.receiveShadow = true;
+    horseGroup.add(neckMesh);
+
+    // ---------- HEAD ----------
+    // Head is built in local space with +X pointing toward the muzzle.
+    const headGroup = new THREE.Group();
+    headGroup.position.set(1.38, 2.02, 0);
+    // Rotate head to point forward and slightly down
+    headGroup.rotation.z = -0.18;
+    horseGroup.add(headGroup);
+
+    const headSections = [
+      { x: -0.02, y: 0.02, ry: 0.10, rz: 0.09 },
+      { x:  0.08, y: 0.00, ry: 0.16, rz: 0.13 },
+      { x:  0.22, y: -0.02, ry: 0.15, rz: 0.12 },
+      { x:  0.36, y: -0.06, ry: 0.12, rz: 0.10 },
+      { x:  0.48, y: -0.10, ry: 0.10, rz: 0.085 },
+      { x:  0.58, y: -0.13, ry: 0.085, rz: 0.075 },
+      { x:  0.66, y: -0.15, ry: 0.055, rz: 0.06 },
+      { x:  0.71, y: -0.16, ry: 0.025, rz: 0.045 }
+    ];
+
+    const headGeo = buildLoftGeometry(headSections, 36, 56);
+    const headMesh = new THREE.Mesh(headGeo, bodyMat);
+    headMesh.castShadow = true;
+    headMesh.receiveShadow = true;
+    headGroup.add(headMesh);
+
+    // Muzzle / nose dark patch
+    const muzzleGeo = new THREE.SphereGeometry(0.085, 24, 16);
+    const muzzle = new THREE.Mesh(muzzleGeo, muzzleMat);
+    muzzle.scale.set(0.65, 0.75, 0.85);
+    muzzle.position.set(0.665, -0.145, 0);
+    muzzle.castShadow = true;
+    headGroup.add(muzzle);
+
+    // Nostrils
+    for (const side of [-1, 1]) {
+      const nostrilGeo = new THREE.SphereGeometry(0.022, 12, 10);
+      const nostril = new THREE.Mesh(nostrilGeo, darkMat);
+      nostril.scale.set(1.2, 0.7, 0.55);
+      nostril.position.set(0.69, -0.125, side * 0.045);
+      headGroup.add(nostril);
+    }
+
+    // Mouth line
+    const mouthGeo = new THREE.BoxGeometry(0.10, 0.012, 0.09);
+    const mouth = new THREE.Mesh(mouthGeo, darkMat);
+    mouth.position.set(0.63, -0.185, 0);
+    mouth.rotation.z = 0.1;
+    headGroup.add(mouth);
+
+    // Eyes
+    for (const side of [-1, 1]) {
+      // Eye socket (slightly raised coat)
+      const socketGeo = new THREE.SphereGeometry(0.045, 16, 12);
+      const socket = new THREE.Mesh(socketGeo, bodyMat);
+      socket.scale.set(1.0, 0.85, 0.7);
+      socket.position.set(0.20, 0.015, side * 0.125);
+      headGroup.add(socket);
+
+      // Eye ball
+      const eyeGeo = new THREE.SphereGeometry(0.032, 20, 16);
+      const eye = new THREE.Mesh(eyeGeo, eyeMat);
+      eye.position.set(0.215, 0.018, side * 0.145);
+      eye.scale.set(1.0, 0.95, 0.75);
+      headGroup.add(eye);
+
+      // Highlight
+      const hlGeo = new THREE.SphereGeometry(0.008, 8, 6);
+      const hl = new THREE.Mesh(hlGeo, eyeHighlightMat);
+      hl.position.set(0.235, 0.032, side * 0.162);
+      headGroup.add(hl);
+    }
+
+    // Ears
+    const ears = [];
+    for (const side of [-1, 1]) {
+      const earGroup = new THREE.Group();
+      earGroup.position.set(0.06, 0.13, side * 0.075);
+      earGroup.rotation.z = -0.15;
+      earGroup.rotation.x = side * 0.22;
+      earGroup.rotation.y = side * 0.08;
+
+      const earGeo = new THREE.ConeGeometry(0.05, 0.20, 10);
+      earGeo.translate(

@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxel Fantasy Castle</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a8d0f0; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; left: 16px; bottom: 14px;
+    font: 12px/1.55 ui-monospace, Menlo, Consolas, monospace;
+    color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.55);
+    pointer-events: none; opacity: .9; letter-spacing: .3px;
+  }
+  #hud b { font-size: 13px; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<div id="hud"><b>VOXEL FANTASY CASTLE</b><br>drag to orbit &middot; scroll to zoom &middot; right-drag to pan</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   RNG + NOISE
+   ============================================================ */
+let _seed = 987654321;
+function rnd() {
+  _seed = (Math.imul(_seed, 1664525) + 1013904223) >>> 0;
+  return _seed / 4294967296;
+}
+function hash2(x, y) {
+  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi), b = hash2(xi + 1, yi);
+  const c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, y, oct) {
+  let s = 0, amp = 0.5, f = 1, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    s += amp * vnoise(x * f, y * f);
+    norm += amp; amp *= 0.5; f *= 2;
+  }
+  return s / norm;
+}
+
+/* ============================================================
+   WORLD CONSTANTS
+   ============================================================ */
+const NX = 128, NZ = 144, NY = 72;
+const CX = 64, CZ = 56;
+const WATER_Y = 2.0;
+const riverZ = (x) => 106 + 7 * Math.sin(x * 0.045) + 2.5 * Math.sin(x * 0.11);
+
+/* ============================================================
+   RENDERER / SCENE / CAMERA
+   ============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const FOG_COLOR = 0xd6e8f8;
+scene.fog = new THREE.Fog(FOG_COLOR, 180, 620);
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 3000);
+camera.position.set(CX + 86, 76, CZ + 104);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(CX, 20, CZ + 6);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.maxPolarAngle = Math.PI * 0.492;
+controls.minDistance = 25;
+controls.maxDistance = 320;
+controls.update();
+
+/* ============================================================
+   SKY DOME
+   ============================================================ */
+(function buildSky() {
+  const geo = new THREE.SphereGeometry(1200, 32, 20);
+  const pos = geo.attributes.position;
+  const cols = new Float32Array(pos.count * 3);
+  const cTop = new THREE.Color(0x2f6fbf);
+  const cMid = new THREE.Color(FOG_COLOR);
+  const cBot = new THREE.Color(0xeaf6ff);
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) / 1200;
+    if (y >= 0) c.copy(cMid).lerp(cTop, Math.pow(y, 0.62));
+    else c.copy(cMid).lerp(cBot, Math.pow(-y, 0.4));
+    cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const mat = new THREE.MeshBasicMaterial({
+    vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false
+  });
+  const sky = new THREE.Mesh(geo, mat);
+  sky.renderOrder = -1;
+  scene.add(sky);
+})();
+
+/* ============================================================
+   LIGHTS
+   ============================================================ */
+const hemi = new THREE.HemisphereLight(0xbfe0ff, 0x3a5a2a, 1.05);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff1d4, 1.85);
+sun.position.set(CX + 78, 118, CZ + 56);
+sun.target.position.set(CX, 0, CZ + 16);
+scene.add(sun.target);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -102;
+sun.shadow.camera.right = 102;
+sun.shadow.camera.top = 102;
+sun.shadow.camera.bottom = -102;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 420;
+sun.shadow.bias = -0.0007;
+sun.shadow.normalBias = 0.06;
+scene.add(sun);
+
+const amb = new THREE.AmbientLight(0x8fa4c8, 0.32);
+scene.add(amb);
+
+/* ============================================================
+   VOXEL GRID
+   ============================================================ */
+const grid = new Int16Array(NX * NY * NZ);
+const palette = [];
+const colorMap = new Map();
+
+function C(hex) {
+  let i = colorMap.get(hex);
+  if (i === undefined) {
+    i = palette.length;
+    colorMap.set(hex, i);
+    palette.push(new THREE.Color(hex));
+  }
+  return i;
+}
+function vIdx(x, y, z) { return (y * NZ + z) * NX + x; }
+function inBounds(x, y, z) {
+  return x >= 0 && x < NX && y >= 0 && y < NY && z >= 0 && z < NZ;
+}
+function setVoxelIdx(x, y, z, ci, glow) {
+  if (!inBounds(x, y, z)) return;
+  grid[vIdx(x, y, z)] = (ci + 1) * (glow ? -1 : 1);
+}
+function setVoxel(x, y, z, hex, glow) {
+  setVoxelIdx(Math.round(x), Math.round(y), Math.round(z), C(hex), glow);
+}
+function clearVoxel(x, y, z) {
+  if (!inBounds(x, y, z)) return;
+  grid[vIdx(x, y, z)] = 0;
+}
+function neighborSolid(x, y, z) {
+  if (y < 0) return 1;
+  if (!inBounds(x, y, z)) return 0;
+  return grid[vIdx(x, y, z)];
+}
+
+/* ============================================================
+   HEIGHTMAP
+   ============================================================ */
+const heights = new Float32Array(NX * NZ);
+
+function H(x, z) {
+  x = Math.max(0, Math.min(NX - 1, Math.round(x)));
+  z = Math.max(0, Math.min(NZ - 1, Math.round(z)));
+  return heights[z * NX + x];
+}
+function setH(x, z, v) {
+  if (x < 0 || x >= NX || z < 0 || z >= NZ) return;
+  heights[z * NX + x] = v;
+}
+
+function rawHeight(gx, gz) {
+  let h = 4.0 + fbm(gx * 0.05, gz * 0.05, 4) * 5.5;
+  // castle hill
+  const d = Math.hypot(gx - CX, gz - CZ);
+  const t = Math.max(0, 1 - d / 32);
+  h += t * t * 9;
+  // river valley
+  const rz = riverZ(gx);
+  const dr = Math.abs(gz - rz);
+  const rt = Math.max(0, 1 - dr / 12);
+  h -= rt * rt * 14;
+  // island shoreline
+  const e = Math.min(gx, NX - 1 - gx, gz, NZ - 1 - gz);
+  if (e < 16) {
+    const s = e / 16;
+    const ss = s * s * (3 - 2 * s);
+    h = h * ss + (WATER_Y - 2.5) * (1 - ss);
+  }
+  return h;
+}
+
+for (let gz = 0; gz < NZ; gz++)
+  for (let gx = 0; gx < NX; gx++)
+    setH(gx, gz, rawHeight(gx, gz));
+
+// castle plateau
+const HC = Math.round(rawHeight(CX, CZ));
+const CASTLE_BASE = HC + 1;
+for (let gz = 0; gz < NZ; gz++) {
+  for (let gx = 0; gx < NX; gx++) {
+    const d = Math.hypot(gx - CX, gz - CZ);
+    if (d < 26) {
+      setH(gx, gz, HC);
+    } else if (d < 38) {
+      const t = (d - 26) / 12;
+      const s = t * t * (3 - 2 * t);
+      setH(gx, gz, HC * (1 - s) + H(gx, gz) * s);
+    }
+  }
+}
+for (let i = 0; i < heights.length; i++) heights[i] = Math.round(heights[i]);
+
+/* ============================================================
+   VILLAGE PLACEMENT
+   ============================================================ */
+const houses = [];
+for (let a = 0; a < 6000 && houses.length < 18; a++) {
+  const gx = 16 + rnd() * (NX - 32);
+  const gz = 16 + rnd() * (NZ - 32);
+  if (Math.hypot(gx - CX, gz - CZ) < 42) continue;
+  if (Math.abs(gz - riverZ(gx)) < 16) continue;
+  if (Math.abs(gx - CX) < 10 && gz > 70) continue;
+  let ok = true;
+  for (const h of houses) {
+    if (Math.hypot(h.gx - gx, h.gz - gz) < 17) { ok = false; break; }
+  }
+  if (!ok) continue;
+  const ix = Math.round(gx), iz = Math.round(gz);
+  const h0 = H(ix, iz);
+  if (h0 < 4) continue;
+  let maxSlope = 0;
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    maxSlope = Math.max(maxSlope, Math.abs(h0 - H(ix + dx, iz + dz)));
+  }
+  if (maxSlope > 3) continue;
+  houses.push({ gx: ix, gz: iz });
+}
+
+// flatten ground under each house
+for (const h of houses) {
+  const base = H(h.gx, h.gz);
+  const snapshot = new Map();
+  for (let dz = -7; dz <= 7; dz++) {
+    for (let dx = -7; dx <= 7; dx++) {
+      const d = Math.hypot(dx, dz);
+      if (d > 7) continue;
+      const x = h.gx + dx, z = h.gz + dz;
+      if (x < 0 || x >= NX || z < 0 || z >= NZ) continue;
+      snapshot.set(z * NX + x, H(x, z));
+    }
+  }
+  for (const [key, cur] of snapshot) {
+    const x = key % NX, z = (key - x) / NX;
+    const d = Math.hypot(x - h.gx, z - h.gz);
+    const t = Math.min(1, Math.max(0, (d - 4) / 3));
+    const s = t * t * (3 - 2 * t);
+    setH(x, z, base * (1 - s) + cur * s);
+  }
+}
+
+// road / bridge corridor flattening (avoid the river itself)
+for (let z = 88; z <= 134; z++) {
+  if (z > 101 && z < 119) continue;
+  for (let x = CX - 6; x <= CX + 6; x++) {
+    const d = Math.abs(x - CX);
+    let t = 0;
+    if (d > 3) t = Math.min(1, (d - 3) / 3);
+    t = t * t * (3 - 2 * t);
+    setH(x, z, 7 * (1 - t) + H(x, z) * t);
+  }
+}
+for (let i = 0; i < heights.length; i++) heights[i] = Math.round(heights[i]);
+
+/* ============================================================
+   PATHS
+   ============================================================ */
+const pathMask = new Uint8Array(NX * NZ);
+function addPath(x0, z0, x1, z1, r) {
+  const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 2));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = Math.round(x0 + (x1 - x0) * t);
+    const z = Math.round(z0 + (z1 - z0) * t);
+    for (let dz = -r; dz <= r; dz++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dz * dz > r * r + 0.4) continue;
+        const px = x + dx, pz = z + dz;
+        if (px < 0 || px >= NX || pz < 0 || pz >= NZ) continue;
+        pathMask[pz * NX + px] = 1;
+      }
+    }
+  }
+}
+addPath(CX, CZ + 12, CX, 98, 1);
+addPath(CX, 120, CX, 132, 1);
+for (const h of houses) {
+  const roadZ = Math.max(72, Math.min(130, h.gz));
+  addPath(CX, roadZ, h.gx, roadZ, 0);
+  addPath(h.gx, roadZ, h.gx, h.gz, 0);
+}
+
+/* ============================================================
+   TERRAIN FILL
+   ============================================================ */
+const grass1 = C(0x5fa83b), grass2 = C(0x6fbb45), grass3 = C(0x4e9330);
+const dirtC = C(0x8a6240), stoneC = C(0x7d7d86);
+const sandC = C(0xd9c48a), rockC = C(0x9a9aa5);
+
+for (let gz = 0; gz < NZ; gz++) {
+  for (let gx = 0; gx < NX; gx++) {
+    const h = Math.max(0, Math.round(H(gx, gz)));
+    let slope = 0;
+    slope = Math.max(slope, Math.abs(h - Math.round(H(gx + 1, gz))));
+    slope = Math.max(slope, Math.abs(h - Math.round(H(gx - 1, gz))));
+    slope = Math.max(slope, Math.abs(h - Math.round(H(gx, gz + 1))));
+    slope = Math.max(slope, Math.abs(h - Math.round(H(gx, gz - 1))));
+
+    let top;
+    if (h <= WATER_Y + 1) top = sandC;
+    else if (pathMask[gz * NX + gx]) top = dirtC;
+    else if (slope >= 3) top = rockC;
+    else {
+      const r = hash2(gx * 3 + 7, gz * 5 + 11);
+      top = r < 0.34 ? grass1 : (r < 0.68 ? grass2 : grass3);
+    }
+
+    for (let y = 0; y <= h; y++) {
+      let c;
+      if (y === h) c = top;
+      else if (y >= h - 2) c = dirtC;
+      else c = stoneC;
+      setVoxelIdx(gx, y, gz, c, false);
+    }
+  }
+}
+
+/* ============================================================
+   CASTLE
+   ============================================================ */
+function buildCastle() {
+  const x0 = CX - 13, x1 = CX + 13;
+  const z0 = CZ - 13, z1 = CZ + 13;
+  const base = CASTLE_BASE;
+  const wallH = 10;
+  const stone = 0x9c9ca8, stone2 = 0x88889a;
+  const roofB = 0x3f6fb5, roofP = 0x6b3fa0;
+  const glowC = 0xffd98a;
+
+  // outer curtain walls (2 thick)
+  for (let y = base; y < base + wallH; y++) {
+    for (let x = x0; x <= x1; x++) {
+      for (let z = z0; z <= z1; z++) {
+        if (x <= x0 + 1 || x >= x1 - 1 || z <= z0 + 1 || z >= z1 - 1) {
+          setVoxel(x, y, z, ((x + z + y) % 7 === 0) ? stone2 : stone);
+        }
+      }
+    }
+  }
+
+  // crenellations
+  const topY = base + wallH;
+  for (let x = x0; x <= x1; x++) {
+    if ((x - x0) % 2 === 0) {
+      setVoxel(x, topY, z0, stone2);
+      setVoxel(x, topY, z1, stone2);
+    }
+  }
+  for (let z = z0; z <= z1; z++) {
+    if ((z - z0) % 2 === 0) {
+      setVoxel(x0, topY, z, stone2);
+      setVoxel(x1, topY, z, stone2);
+    }
+  }
+
+  // gate opening (south wall)
+  for (let x = CX - 2; x <= CX + 2; x++) {
+    for (let y = base; y < base + 6; y++) {
+      for (let z = z1 - 1; z <= z1; z++) clearVoxel(x, y, z);
+    }
+  }
+  clearVoxel(CX - 2, base + 5, z1);
+  clearVoxel(CX + 2, base + 5, z1);
+  clearVoxel(CX - 2, base + 5, z1 - 1);
+  clearVoxel(CX + 2, base + 5, z1 - 1);
+
+  // gatehouse
+  for (let y = base + 6; y < base + 13; y++) {
+    for (let x = CX - 5; x <= CX + 5; x++) {
+      for (let z = z1 - 2; z <= z1 + 1; z++) {
+        setVoxel(x, y, z, stone);
+      }
+    }
+  }
+  for (let x = CX - 5; x <= CX + 5; x++) {
+    if ((x - (CX - 5)) % 2 === 0) setVoxel(x, base + 13, z1 + 1, stone2);
+  }
+  for (let x = CX - 4; x <= CX + 4; x += 4) {
+    setVoxel(x, base + 9, z1 + 1, glowC, true);
+  }
+
+  // corner towers
+  const towers = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]];
+  for (const [tx, tz] of towers) {
+    for (let y = base; y <= base + 13; y++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        for (let dz = -4; dz <= 4; dz++) {
+          if (dx * dx + dz * dz <= 16.5) setVoxel(tx + dx, y, tz + dz, stone);
+        }
+      }
+    }
+    for (const [dx, dz] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) {
+      setVoxel(tx + dx, base + 7, tz + dz, glowC, true);
+      setVoxel(tx + dx, base + 11, tz + dz, glowC, true);
+    }
+    for (let k = 0; k < 8; k++) {
+      const r = 5 * (1 - k / 8);
+      const r2 = r * r + 0.5;
+      const yy = base + 14 + k;
+      for (let dx = -5; dx <= 5; dx++) {
+        for (let dz = -5; dz <= 5; dz++) {
+          if (dx * dx + dz * dz <= r2) setVoxel(tx + dx, yy, tz + dz, roofB);
+        }
+      }
+    }
+  }
+
+  // keep (central tower)
+  for (let y = base; y <= base + 22; y++) {
+    for (let dx = -6; dx <= 6; dx++) {
+      for (let dz = -6; dz <= 6; dz++) {
+        if (dx * dx + dz * dz <= 36.5) setVoxel(CX + dx, y, CZ + dz, stone);
+      }
+    }
+  }
+  for (let k = 0; k < 6; k++) {
+    const a = k * Math.PI / 3 + 0.5;
+    const dx = Math.round(Math.cos(a) * 6);
+    const dz = Math.round(Math.sin(a) * 6);
+    setVoxel(CX + dx, base + 8, CZ + dz, glowC, true);
+    setVoxel(CX + dx, base + 15, CZ + dz, glowC, true);
+  }
+  for (let k = 0; k < 12; k++) {
+    const r = 7 * (1 - k / 12);
+    const r2 = r * r + 0.5;
+    const yy = base + 23 + k;
+    for (let dx = -7; dx <= 7; dx++) {
+      for (let dz = -7; dz <= 7; dz++) {
+        if (dx * dx + dz * dz <= r2) setVoxel(CX + dx, yy, CZ + dz, roofP);
+      }
+    }
+  }
+
+  // flag pole + flag
+  for (let y = base + 35; y <= base + 40; y++) setVoxel(CX, y, CZ, 0x5a4632);
+  for (let i = 1; i <= 5; i++) {
+    for (let j = 0; j <= 3; j++) setVoxel(CX + i, base + 37 + j, CZ, 0xd93a3a);
+  }
+
+  // banners on the outer face of the south wall
+  for (const bx of [x0 + 4, x0 + 8, x1 - 8, x1 - 4]) {
+    for (let y = base + 2; y <= base + 7; y++) {
+      setVoxel(bx, y, z1, 0xc0392b);
+    }
+  }
+  for (const bz of [z0 + 4, z0 + 8, z1 - 8, z1 - 4]) {
+    for (let y = base + 2; y <= base + 7; y++) {
+      setVoxel(x1, y, bz, 0xc0392b);
+    }
+  }
+}
+buildCastle();
+
+/* ============================================================
+   HOUSES
+   ============================================================ */
+function buildHouse(h) {
+  const hx = h.gx, hz = h.gz;
+  const base = H(hx, hz) + 1;
+  const w = 5 + Math.floor(rnd() * 3);
+  const d = 5 + Math.floor(rnd() * 3);
+  const wallH = 3 + Math.floor(rnd() * 3);
+  const wallCols = [0xb8a888, 0xa89878, 0xc4b494, 0x9a8a70, 0xb09a78];
+  const roofCols = [0xb5453a, 0x8a5a2b, 0x3f6fb5, 0x6b3fa0, 0x7a3a2a, 0xa04030];
+  const wallC = wallCols[Math.floor(rnd() * wallCols.length)];
+  const roofC = roofCols[Math.floor(rnd() * roofCols.length)];
+  const woodC = 0x5a3d24;
+  const glowC = 0xffd98a;
+
+  const x0 = hx - Math.floor(w / 2), x1 = x0 + w - 1;
+  const z0 = hz - Math.floor(d / 2), z1 = z0 + d - 1;
+
+  // walls
+  for (let y = base; y < base + wallH; y++) {
+    for (let x = x0; x <= x1; x++) {
+      for (let z = z0; z <= z1; z++) {
+        if (x === x0 || x === x1 || z === z0 || z === z1) setVoxel(x, y, z, wallC);
+      }
+    }
+  }
+
+  // gable roof
+  const half = Math.ceil(d / 2);
+  for (let k = 0; k <= half; k++) {
+    const za = z0 - 1 + k;
+    const zb = z1 + 1 - k;
+    if (za > zb) break;
+    for (let x = x0 - 1; x <= x1 + 1; x++) {
+      for (let z = za; z <= zb; z++) {
+        setVoxel(x, base + wallH + k, z, roofC);
+      }
+    }
+  }
+
+  // door
+  for (let y = base; y < base + 2; y++) setVoxel(hx, y, z1, woodC);
+  // windows
+  for (let z = z0 + 1; z <= z1 - 1; z += 2) {
+    setVoxel(x0, base + 1, z, glowC, true);
+    setVoxel(x1, base + 1, z, glowC, true);
+  }
+  setVoxel(x0 + 1, base + 1, z0, glowC, true);
+  setVoxel(x1 - 1, base + 1, z0, glowC, true);
+
+  // chimney
+  const chx = x1 - 1, chz = z0 + 1;
+  const chTop = base + wallH + half + 2;
+  for (let y = base + wallH; y <= chTop; y++) setVoxel(chx, y, chz, 0x8a8a96);
+
+  // little fence
+  if (rnd() < 0.5) {
+    const fx = hx + (rnd() < 0.5 ? -1 : 1) * (w / 2 + 3);
+    for (let z = hz - 3; z <= hz + 3; z++) {
+      const px = Math.round(fx);
+      if (H(px, z) > WATER_Y + 1) {
+        setVoxel(px, H(px, z) + 1, z, 0x7a5230);
+        if (z % 2 === 0) setVoxel(px, H(px, z) + 2, z, 0x8a6240);
+      }
+    }
+  }
+}
+houses.forEach(buildHouse);
+
+/* ============================================================
+   TREES / ROCKS / BUSHES
+   ============================================================ */
+function buildTree(gx, gz) {
+  const base = H(gx, gz) + 1;
+  const trunkH = 3 + Math.floor(rnd() * 4);
+  for (let y = 0; y < trunkH; y++) setVoxel(gx, base + y, gz, 0x6b4a2a);
+  const top = base + trunkH;
+  const leafCols = [0x3f8f3a, 0x4fa845, 0x2f7a32, 0x5cbb4a, 0x468f36];
+  const r = 2 + Math.floor(rnd() * 2);
+  for (let dy = -1; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      for (let dz = -r; dz <= r; dz++) {
+        const dist = Math.sqrt(dx * dx + (dy * 1.35) * (dy * 1.35) + dz * dz);
+        if (dist > r + 0.3) continue;
+        const yy = top + dy;
+        const cur = (yy >= 0 && yy < NY) ? grid[vIdx(gx + dx, yy, gz + dz)] : 0;
+        if (cur !== 0 && Math.abs(cur) - 1 !== C(0x6b4a2a)) continue;
+        if (rnd() < 0.12) continue;
+        setVoxel(gx + dx, yy, gz + dz, leafCols[Math.floor(rnd() * leafCols.length)]);
+      }
+    }
+  }
+}
+
+function buildPine(gx, gz) {
+  const base = H(gx, gz) + 1;
+  const trunkH = 3 + Math.floor(rnd() * 2);
+  for (let y = 0; y < trunkH; y++) setVoxel(gx, base + y, gz, 0x5a3d24);
+  const greens = [0x1f6b3a, 0x2a7d42, 0x347f3a];
+  let yy = base + trunkH;
+  let radius = 3;
+  for (let layer = 0; layer < 4; layer++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      for (let dz = -radius; dz <= radius; dz++) {
+        if (dx * dx + dz * dz <= radius * radius + 0.3) {
+          setVoxel(gx + dx, yy, gz + dz, greens[layer % 3]);
+        }
+      }
+    }
+    yy++;
+    radius = Math.max(1, radius - 1);
+  }
+  setVoxel(gx, yy, gz, greens[0]);
+  setVoxel(gx, yy + 1, gz, greens[0]);
+}
+
+function buildRock(gx, gz) {
+  const base = H(gx, gz) + 1;
+  const r = 1 + Math.floor(rnd() * 2);
+  for (let dx = -r; dx <= r; dx++) {
+    for (let dz = -r; dz <= r; dz++) {
+      for (let dy = 0; dy <= r; dy++) {
+        if (dx * dx + dz * dz + dy * dy * 1.6 > r * r + 0.8) continue;
+        setVoxel(gx + dx, base + dy, gz + dz, 0x8f8f9a);
+      }
+    }
+  }
+}
+
+const placed = [];
+function spotFree(x, z, r) {
+  for (const p of placed) {
+    if (Math.hypot(p.x - x, p.z - z) < r) return false;
+  }
+  return true;
+}
+
+for (let a = 0; a < 3000 && placed.length < 150; a++) {
+  const gx = 8 + Math.floor(rnd() * (NX - 16));
+  const gz = 8 + Math.floor(rnd() * (NZ - 16));
+  if (Math.hypot(gx - CX, gz - CZ) < 30) continue;
+  if (Math.abs(gz - riverZ(gx)) < 7) continue;
+  let bad = false;
+  for (const h of houses) {
+    if (Math.hypot(h.gx - gx, h.gz - gz) < 9) { bad = true; break; }
+  }
+  if (bad) continue;
+  if (!spotFree(gx, gz, 4)) continue;
+  if (Math.abs(gx - CX) < 4 && gz > 70) continue;
+  const hh = H(gx, gz);
+  if (hh < 4) continue;
+  placed.push({ x: gx, z: gz });
+  const r = rnd();
+  if (r < 0.58) buildTree(gx, gz);
+  else if (r < 0.78) buildPine(gx, gz);
+  else buildRock(gx, gz);
+}
+
+/* ============================================================
+   BRIDGE
+   ============================================================ */
+function buildBridge() {
+  const z0 = 99, z1 = 121;
+  const deckY = 8;
+  const archH = 3.5;
+  const deckCol = 0xb9b3a6;
+  const bodyCol = 0x8e8a80;
+  const railCol = 0xa8a396;
+
+  for (let z = z0; z <= z1; z++) {
+    const t = (z - z0) / (z1 - z0);
+    const arch = Math.sin(Math.PI * t) * archH;
+    const bottom = Math.max(0, Math.round(WATER_Y + arch - 0.5));
+    for (let x = CX - 2; x <= CX + 2; x++) {
+      for (let y = bottom; y <= deckY; y++) {
+        setVoxel(x, y, z, y === deckY ? deckCol : bodyCol);
+      }
+    }
+    setVoxel(CX - 2, deckY + 1, z, railCol);
+    setVoxel(CX + 2, deckY + 1, z, railCol);
+  }
+  for (let z = z0; z <= z1; z += 4) {
+    setVoxel(CX - 2, deckY + 2, z, bodyCol);
+    setVoxel(CX + 2, deckY + 2, z, bodyCol);
+  }
+  // lantern posts at the ends
+  for (const z of [z0, z1]) {
+    setVoxel(CX - 2, deckY + 2, z, bodyCol);
+    setVoxel(CX + 2, deckY + 2, z, bodyCol);
+    setVoxel(CX - 2, deckY + 3, z, 0xffd98a, true);
+    setVoxel(CX + 2, deckY + 3, z, 0xffd98a, true);
+  }
+}
+buildBridge();
+
+/* ============================================================
+   VOXEL MESH BUILD (surface extraction)
+   ============================================================ */
+const FACES = [
+  { d: [1, 0, 0], n: [1, 0, 0], v: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]] },
+  { d: [-1, 0, 0], n: [-1, 0, 0], v: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]] },
+  { d: [0, 1, 0], n: [0, 1, 0], v: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]] },
+  { d: [0, -1, 0], n: [0, -1, 0], v: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
+  { d: [0, 0, 1], n: [0, 0, 1], v: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },
+  { d: [0, 0, -1], n: [0, 0, -1], v: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]] }
+];
+
+function extractVisible() {
+  const solidList = [], glowList = [];
+  let solidFaces = 0, glowFaces = 0;
+  for (let y = 0; y < NY; y++) {
+    for (let z = 0; z < NZ; z++) {
+      for (let x = 0; x < NX; x++) {
+        const v = grid[vIdx(x, y, z)];
+        if (v === 0) continue;
+        const isGlow = v < 0;
+        let any = false;
+        for (let f = 0; f < 6; f++) {
+          const d = FACES[f].d;
+          if (neighborSolid(x + d[0], y + d[1], z + d[2]) === 0) {
+            any = true;
+            if (isGlow) glowFaces++; else solidFaces++;
+          }
+        }
+        if (any) {
+          (isGlow ? glowList : solidList).push(x, y, z, v);
+        }
+      }
+    }
+  }
+  return { solidList, glowList, solidFaces, glowFaces };
+}
+
+function makeGeometry(list, faceCount, glow) {
+  const vertCount = faceCount * 4;
+  const positions = new Float32Array(vertCount * 3);
+  const normals = new Float32Array(vertCount * 3);
+  const colors = new Float32Array(vertCount * 3);
+  const indices = new Uint32Array(faceCount * 6);
+  let vo = 0, io = 0;
+
+  for (let i = 0; i < list.length; i += 4) {
+    const x = list[i], y = list[i + 1], z = list[i + 2], v = list[i + 3];
+    const ci = Math.abs(v) - 1;
+    const col = palette[ci];
+    const j = 0.94 + 0.12 * hash2(x * 7 + 13, z * 11 + y * 5);
+    const r = col.r * j, g = col.g * j, b = col.b * j;
+
+    for (let f = 0; f < 6; f++) {
+      const F = FACES[f];
+      const d = F.d;
+      if (neighborSolid(x + d[0], y + d[1], z + d[2]) !== 0) continue;
+      const base = vo;
+      for (let k = 0; k < 4; k++) {
+        const vv = F.v[k];
+        const p = (base + k) * 3;
+        positions[p] = x + vv[0];
+        positions[p + 1] = y + vv[1];
+        positions[p + 2] = z + vv[2];
+        normals[p] = F.n[0];
+        normals[p + 1] = F.n[1];
+        normals[p + 2] = F.n[2];
+        colors[p] = r;
+        colors[p + 1] = g;
+        colors[p + 2] = b;
+      }
+      indices[io++] = base;
+      indices[io++] = base + 1;
+      indices[io++] = base + 2;
+      indices[io++] = base;
+      indices[io++] = base + 2;
+      indices[io++] = base + 3;
+      vo += 4;
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setIndex(new THREE.BufferAttribute(indices, 1));
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+const vis = extractVisible();
+const solidGeo = makeGeometry(vis.solidList, vis.solidFaces, false);
+const glowGeo = makeGeometry(vis.glowList, vis.glowFaces, true);
+
+const solidMat = new THREE.MeshStandardMaterial({
+  vertexColors: true, roughness: 0.92, metalness: 0.0
+});
+const solidMesh = new THREE.Mesh(solidGeo, solidMat);
+solidMesh.castShadow = true;
+solidMesh.receiveShadow = true;
+scene.add(solidMesh);
+
+const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+const glowMesh = new THREE.Mesh(glowGeo, glowMat);
+scene.add(glowMesh);
+
+/* ============================================================
+   OCEAN FLOOR
+   ============================================================ */
+(function oceanFloor() {
+  const geo = new THREE.PlaneGeometry(1600, 1600);
+  geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({ color: 0x1e3a4a, fog: true });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(CX, 0.35, CZ + 10);
+  scene.add(m);
+})();
+
+/* ============================================================
+   WATER
+   ============================================================ */
+const waterTime = { value: 0 };
+let waterMat;
+
+(function buildWater() {
+  const geo = new THREE.PlaneGeometry(1500, 1500, 300, 300);
+  geo.rotateX(-Math.PI / 2);
+
+  waterMat = new THREE.MeshStandardMaterial({
+    color: 0x2f7fa8,
+    transparent: true,
+    opacity: 0.88,
+    roughness: 0.12,
+    metalness: 0.35,
+    depthWrite: false
+  });
+
+  waterMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = waterTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace(
+        '#include <beginnormal_vertex>',
+        `#include <beginnormal_vertex>
+         float nx = cos(position.x * 0.05 + uTime * 1.35) * 0.030
+                  + cos((position.x + position.z) * 0.09 + uTime * 0.85) * 0.016;
+         float nz = cos(position.z * 0.07 - uTime * 1.05) * 0.026
+                  + cos((position.x + position.z) * 0.09 + uTime * 0.85) * 0.016;
+         objectNormal = normalize(vec3(-nx, 1.0, -nz));`
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+         float w1 = sin(position.x * 0.05 + uTime * 1.35);
+         float w2 = sin(position.z * 0.07 - uTime * 1.05);
+         float w3 = sin((position.x + position.z) * 0.09 + uTime * 0.85);
+         transformed.y += (w1 * 0.16 + w2 * 0.14 + w3 * 0.11);`
+      );
+  };
+
+  const water = new THREE.Mesh(geo, waterMat);
+  water.position.set(CX, WATER_Y, CZ + 10);
+  water.receiveShadow = true;
+  water.renderOrder = 1;
+  scene.add(water);
+})();
+
+/* ============================================================
+   CLOUDS
+   ============================================================ */
+const clouds = new THREE.Group();
+(function buildClouds() {
+  const cloudMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 1.0, metalness: 0.0,
+    transparent: true, opacity: 0.92, flatShading: true
+  });
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  for (let i = 0; i < 14; i++) {
+    const g = new THREE.Group();
+    const puffs = 3 + Math.floor(rnd() * 4);
+    for (let p = 0; p < puffs; p++) {
+      const m = new THREE.Mesh(boxGeo, cloudMat);
+      const s = 4 + rnd() * 8;
+      m.scale.set(s, s * 0.55, s * (0.8 + rnd() * 0.5));
+      m.position.set((rnd() - 0.5) * 22, (rnd() - 0.5) * 3, (rnd() - 0.5) * 16);
+      g.add(m);
+    }
+    g.position.set(
+      -60 + rnd() * 250,
+      62 + rnd() * 26,
+      -40 + rnd() * 240
+    );
+    g.userData.speed = 0.6 + rnd() * 1.2;
+    clouds.add(g);
+  }
+  scene.add(clouds);
+})();
+
+/* ============================================================
+   RESIZE + ANIMATION
+   ============================================================ */
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.getElapsedTime();
+
+  waterTime.value = t;
+
+  for (const g of clouds.children) {
+    g.position.x += g.userData.speed * dt;
+    if (g.position.x > 320) g.position.x = -140;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
