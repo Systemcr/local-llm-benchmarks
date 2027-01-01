@@ -26,6 +26,7 @@ export function seriesColor(item) {
   if (rt.includes("iq3_s") && (rt.includes("nemochonk") || fam === "nemochonk")) return "#f59e0b";
   if (rt.includes("nemochonk ultra") || (item.model || "").toLowerCase().includes("ultra")) return "#ef4444";
   if (rt.includes("nemochonk") || fam === "nemochonk") return "#fb923c";
+  if (rt.includes("llamampere") || rt.includes("ai5")) return "#10b981";
   if (rt.includes("forge")) return "#f472b6";
   if (rt.includes("ud-q5_k_l")) return "#818cf8";
   if (rt.includes("ud-q5_k_m")) return "#22d3ee";
@@ -81,6 +82,7 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     "RTX 3090 · Muse (glimmer-turbo UD-Q4_K_XL)": { color: "#facc15", data: [] },
     "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-IQ4_XS)": { color: "#a3e635", data: [] },
     "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_M)": { color: "#22d3ee", data: [] },
+    "RTX 3090 · Muse (llamAmpere 0.9.6.6 AI5 5.0bpw)": { color: "#10b981", data: [] },
     "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_L)": { color: "#818cf8", data: [] },
     "RTX 3090 · NemoChonk-95B Strata": { color: "#fb923c", data: [] },
     "RTX 5090 · NemoChonk-95B Ultra (Strata)": { color: "#a855f7", data: [] }
@@ -91,6 +93,7 @@ export function renderParadoxChart(canvasId, champions, xMode = "tokens") {
     let bucket = "RTX 5090 · Qwen4 / Qwen3.8";
     if ((rt.includes("nemochonk") || (c.family || "").toLowerCase() === "nemochonk") && c.hw === "RTX 5090") bucket = "RTX 5090 · NemoChonk-95B Ultra (Strata)";
     else if (rt.includes("nemochonk") || (c.family || "").toLowerCase() === "nemochonk") bucket = "RTX 3090 · NemoChonk-95B Strata";
+    else if (rt.includes("llamampere") || rt.includes("ai5")) bucket = "RTX 3090 · Muse (llamAmpere 0.9.6.6 AI5 5.0bpw)";
     else if (rt.includes("forge")) bucket = "RTX 3090 · Muse (glimmer-forge)";
     else if (rt.includes("ud-q5_k_l")) bucket = "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_L)";
     else if (rt.includes("ud-q5_k_m")) bucket = "RTX 3090 · Muse (glimmer-turbo 0.8.0 UD-Q5_K_M)";

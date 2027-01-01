@@ -10,7 +10,7 @@ import {
   renderEffortTaxChart,
   renderLlamaBenchCharts,
   renderArenaCharts
-} from "./charts.js?v=20261231-an1";
+} from "./charts.js?v=20261231-ao1";
 
 let DATA = null;
 
@@ -41,6 +41,7 @@ const state = {
 
 // Curated champion configurations (1 clean representative per hardware/runtime/model family, reasoning=low, ANT/GOOGL/NVDA)
 const CHAMPION_KEYS = [
+  { batch: "AO", model: "Muse-Glimmer-1.5-30B (llamAmpere 0.9.6.6 AI5 5.0bpw)", shortLabel: "[3090] Muse · llamAmpere 0.9.6.6 AI5 5.0bpw (AO)", note: "RTX 3090 24GB · llamAmpere v0.9.6.6 + DFlash-2 ATX AI5 5.0bpw (256K SJ-KVaRN KV, Dynamic Vision INT4, 5.61m avg, 47.3 t/s TA / 161.5 t/s peak 3D, 0 retries, 0 claims, 12/12 valid 3D)" },
   { batch: "AN", model: "NemoChonk-Nano-95B-A7B Ultra", shortLabel: "[5090] NemoChonk-95B · Strata 0.1.100 Ultra (AN)", note: "RTX 5090 32GB · Strata 0.1.100 cuda13 + DMTP5 Ultra MXFP4 (256K q8_0 KV, 13.98m avg, 156.2 t/s decode, 11,776 t/s prefill, 0 claims, 8/12 valid 3D)" },
   { batch: "AM", model: "NemoChonk-Nano-95B-A7B GSQ-RCO IQ3_S", shortLabel: "[3090] NemoChonk-95B · Strata 0.1.99 IQ3_S (AM)", note: "Strata 0.1.99 + DMTP5 GSQ-RCO IQ3_S (192K ctx, 13.02m avg, 112.7 t/s decode, 4,798 t/s prefill, 1 retry, 0 claims, 10/12 valid 3D)" },
   { batch: "AL", model: "Qwen4-35B-A3B", shortLabel: "[3090] Qwen4 Strata UD3.5 Q4_K_XL (AL)", note: "Strata 0.1.94 + MTP UD3.5 Q4_K_XL (192K ctx, 15.39m avg, 198.6 t/s decode, 9,122 t/s prefill, 3 retries, 0 empty, 12/12 valid 3D)" },
@@ -87,6 +88,7 @@ function runtimeEngine(rt) {
 
 function runtimePill(rt) {
   const low = (rt || "").toLowerCase();
+  if (low.includes("llamampere") || low.includes("ai5")) return `<span class="pill" style="background:rgba(16,185,129,0.20);border:1px solid #10b981;color:#a7f3d0">${esc(rt)}</span>`;
   if (low.includes("forge")) return `<span class="pill" style="background:rgba(244,114,182,0.18);border:1px solid #f472b6;color:#fbcfe8">${esc(rt)}</span>`;
   if (low.includes("ud-q5_k_l")) return `<span class="pill" style="background:rgba(129,140,248,0.18);border:1px solid #818cf8;color:#e0e7ff">${esc(rt)}</span>`;
   if (low.includes("ud-q5_k_m")) return `<span class="pill" style="background:rgba(34,211,238,0.18);border:1px solid #22d3ee;color:#cffafe">${esc(rt)}</span>`;
